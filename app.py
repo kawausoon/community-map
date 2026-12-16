@@ -4,7 +4,8 @@ from streamlit_folium import st_folium
 from supabase import create_client, Client
 
 # ページ設定（スマホで見やすいレイアウト）
-st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
+st.set_page_config(page_title="みんなの地域ひろば", page_icon="icon.jpg", layout="centered")
+
 
 # Supabase接続
 @st.cache_resource
@@ -17,6 +18,21 @@ supabase = init_supabase()
 
 st.title("🏘️ みんなの地域ひろば")
 st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
+
+# 全年齢向けのホーム画面追加ガイド（折りたたみ式）
+with st.expander("📱 スマホのホーム画面にアイコンを追加する方法"):
+    st.markdown("""
+    毎回URLを開かずに、普通のアプリのように1タップで開けるようになります。
+
+    * **iPhone（Safari）の場合：**
+      1. 画面下の **共有ボタン（四角から上矢印が出ているマーク）** を押す
+      2. 下にスクロールして **「ホーム画面に追加」** を押す
+      3. 右上の **「追加」** を押す
+    * **Android（Chrome）の場合：**
+      1. 画面右上の **「︙」（点が3つ並んだボタン）** を押す
+      2. **「ホーム画面に追加」**（または「アプリをインストール」）を押す
+      3. **「追加」** を押す
+    """)
 
 # 3つのタブ構成
 tab_map, tab_chat, tab_post = st.tabs(["🗺️ 地域マップ", "💬 悩み・相談", "✍️ 投稿する"])
