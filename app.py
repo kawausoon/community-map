@@ -1,14 +1,13 @@
-import datetime
+import uuid
 import streamlit as st
 import folium
 from streamlit_folium import st_folium
 from supabase import create_client, Client
-import extra_streamlit_components as stx
 
 # ページ設定
 st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
-# 右上のStreamlitメニュー（Share・GitHub等）と右下のバッジを非表示にする
+# 右上のStreamlitメニューを非表示にする
 st.markdown("""
     <style>
     header[data-testid="stHeader"] {display: none;}
@@ -18,17 +17,29 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# Cookieマネージャーの初期化
-cookie_manager = stx.CookieManager(key="community_auth_cookies")
+# サーバー側でログイン状態を保持するストア（リロードしても消えない）
+@st.cache_resource
+def get_session_store() -> dict:
+    return {}
 
-# Supabaseクライアント（session_state または Cookie からログイン状態を復元）
+session_store = get_session_store()
+
+# URLパラメータ（?sid=xxx）からログイン状態を復元
+sid = st.query_params.get("sid")
+if sid and sid in session_store and "user" not in st.session_state:
+    saved = session_store[sid]
+    st.session_state["access_token"] = saved["access_token"]
+    st.session_state["refresh_token"] = saved["refresh_token"]
+    st.session_state["user"] = saved["user"]
+
+# Supabaseクライアント
 def get_supabase() -> Client:
     url = st.secrets["SUPABASE_URL"]
     key = st.secrets["SUPABASE_KEY"]
     client = create_client(url, key)
 
-    access_token = st.session_state.get("access_token") or cookie_manager.get("sb_access_token")
-    refresh_token = st.session_state.get("refresh_token") or cookie_manager.get("sb_refresh_token")
+    access_token = st.session_state.get("access_token")
+    refresh_token = st.session_state.get("refresh_token")
 
     if access_token and refresh_token:
         try:
@@ -37,61 +48,46 @@ def get_supabase() -> Client:
                 st.session_state["access_token"] = res.session.access_token
                 st.session_state["refresh_token"] = res.session.refresh_token
                 st.session_state["user"] = res.user
+                # 新しいトークンをストアにも上書き保存
+                if sid and sid in session_store:
+                    session_store[sid] = {
+                        "access_token": res.session.access_token,
+                        "refresh_token": res.session.refresh_token,
+                        "user": res.user,
+                    }
         except Exception:
             for k in ["access_token", "refresh_token", "user"]:
                 st.session_state.pop(k, None)
+            if sid and sid in session_store:
+                session_store.pop(sid, None)
+            st.query_params.clear()
     return client
 
 supabase = get_supabase()
 current_user = st.session_state.get("user")
 
-# ログイン情報をCookieとsession_stateの両方に保存する関数（有効期限30日）
+# ログイン情報を保存する関数
 def save_login_session(session, user):
+    new_sid = str(uuid.uuid4())
     st.session_state["access_token"] = session.access_token
     st.session_state["refresh_token"] = session.refresh_token
     st.session_state["user"] = user
-    expires = datetime.datetime.now() + datetime.timedelta(days=30)
-    cookie_manager.set("sb_access_token", session.access_token, expires_at=expires, key="set_acc")
-    cookie_manager.set("sb_refresh_token", session.refresh_token, expires_at=expires, key="set_ref")
+    session_store[new_sid] = {
+        "access_token": session.access_token,
+        "refresh_token": session.refresh_token,
+        "user": user,
+    }
+    st.query_params["sid"] = new_sid
 
-# ログアウト時にCookieとsession_stateを両方消去する関数
+# ログアウト時に情報を消去する関数
 def clear_login_session():
+    current_sid = st.query_params.get("sid")
+    if current_sid and current_sid in session_store:
+        session_store.pop(current_sid, None)
+    st.query_params.clear()
     for k in ["access_token", "refresh_token", "user"]:
         st.session_state.pop(k, None)
-    try:
-        cookie_manager.delete("sb_access_token", key="del_acc")
-        cookie_manager.delete("sb_refresh_token", key="del_ref")
-    except Exception:
-        pass
 
-# マイページの開閉状態管理
-if "show_mypage" not in st.session_state:
-    st.session_state.show_mypage = False
-
-# ==========================================
-# 上部ヘッダー（左：タイトル / 右：マイページアイコン）
-# ==========================================
-header_left, header_right = st.columns([3, 1], vertical_alignment="center")
-
-with header_left:
-    st.title("🏘️ みんなの地域ひろば")
-
-with header_right:
-    if st.session_state.show_mypage:
-        if st.button("← 戻る", use_container_width=True):
-            st.session_state.show_mypage = False
-            st.rerun()
-    else:
-        if current_user:
-            if st.button("👤 マイページ", use_container_width=True, help="マイページを開く"):
-                st.session_state.show_mypage = True
-                st.rerun()
-        else:
-            if st.button("👤 ログイン", type="primary", use_container_width=True, help="ログイン・新規登録"):
-                st.session_state.show_mypage = True
-                st.rerun()
-
-st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
 
 # ==========================================
 # パターンA：右上のアイコンが押されて「マイページ」が開いている状態
