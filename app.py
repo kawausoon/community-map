@@ -43,14 +43,14 @@ with header_right:
             st.session_state.show_mypage = False
             st.rerun()
         else:
-        if current_user:
-            if st.button("👤 マイページ", use_container_width=True, help="マイページを開く"):
-                st.session_state.show_mypage = True
-                st.rerun()
-        else:
-            if st.button("👤 ログイン", type="primary", use_container_width=True, help="ログイン・新規登録"):
-                st.session_state.show_mypage = True
-                st.rerun()
+            if current_user:
+                if st.button("👤 マイページ", use_container_width=True, help="マイページを開く"):
+                    st.session_state.show_mypage = True
+                    st.rerun()
+            else:
+                if st.button("👤 ログイン", type="primary", use_container_width=True, help="ログイン・新規登録"):
+                    st.session_state.show_mypage = True
+                    st.rerun()
 
 
 st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
