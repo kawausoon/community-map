@@ -48,7 +48,6 @@ def get_supabase() -> Client:
                 st.session_state["access_token"] = res.session.access_token
                 st.session_state["refresh_token"] = res.session.refresh_token
                 st.session_state["user"] = res.user
-                # 新しいトークンをストアにも上書き保存
                 if sid and sid in session_store:
                     session_store[sid] = {
                         "access_token": res.session.access_token,
@@ -88,6 +87,34 @@ def clear_login_session():
     for k in ["access_token", "refresh_token", "user"]:
         st.session_state.pop(k, None)
 
+# マイページの開閉状態管理
+if "show_mypage" not in st.session_state:
+    st.session_state.show_mypage = False
+
+# ==========================================
+# 上部ヘッダー（左：タイトル / 右：マイページアイコン）
+# ==========================================
+header_left, header_right = st.columns([3, 1], vertical_alignment="center")
+
+with header_left:
+    st.title("🏘️ みんなの地域ひろば")
+
+with header_right:
+    if st.session_state.show_mypage:
+        if st.button("← 戻る", use_container_width=True):
+            st.session_state.show_mypage = False
+            st.rerun()
+    else:
+        if current_user:
+            if st.button("👤 マイページ", use_container_width=True, help="マイページを開く"):
+                st.session_state.show_mypage = True
+                st.rerun()
+        else:
+            if st.button("🔑 ログイン", type="primary", use_container_width=True, help="ログイン・新規登録"):
+                st.session_state.show_mypage = True
+                st.rerun()
+
+st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
 
 # ==========================================
 # パターンA：右上のアイコンが押されて「マイページ」が開いている状態
@@ -153,6 +180,8 @@ if st.session_state.show_mypage:
                     if edited_nick.strip():
                         updated = supabase.auth.update_user({"data": {"nickname": edited_nick.strip()}})
                         st.session_state["user"] = updated.user
+                        if sid and sid in session_store:
+                            session_store[sid]["user"] = updated.user
                         st.success("ニックネームを更新しました！")
                         st.rerun()
 
