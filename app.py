@@ -6,6 +6,16 @@ from supabase import create_client, Client
 # ページ設定
 st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
+# 右上のStreamlitメニュー（Share・GitHub等）と右下のバッジを非表示にする
+st.markdown("""
+    <style>
+    header[data-testid="stHeader"] {display: none;}
+    .stAppDeployButton {display: none;}
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    </style>
+""", unsafe_allow_html=True)
+
 # Supabaseクライアント
 def get_supabase() -> Client:
     url = st.secrets["SUPABASE_URL"]
