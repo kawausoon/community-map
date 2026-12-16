@@ -4,8 +4,7 @@ from streamlit_folium import st_folium
 from supabase import create_client, Client
 
 # ページ設定（スマホで見やすいレイアウト）
-st.set_page_config(page_title="みんなの地域ひろば", page_icon="icon.jpg", layout="centered")
-
+st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
 # Supabase接続
 @st.cache_resource
@@ -19,27 +18,11 @@ supabase = init_supabase()
 st.title("🏘️ みんなの地域ひろば")
 st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
 
-# 全年齢向けのホーム画面追加ガイド（折りたたみ式）
-with st.expander("📱 スマホのホーム画面にアイコンを追加する方法"):
-    st.markdown("""
-    毎回URLを開かずに、普通のアプリのように1タップで開けるようになります。
-
-    * **iPhone（Safari）の場合：**
-      1. 画面下の **共有ボタン（四角から上矢印が出ているマーク）** を押す
-      2. 下にスクロールして **「ホーム画面に追加」** を押す
-      3. 右上の **「追加」** を押す
-    * **Android（Chrome）の場合：**
-      1. 画面右上の **「︙」（点が3つ並んだボタン）** を押す
-      2. **「ホーム画面に追加」**（または「アプリをインストール」）を押す
-      3. **「追加」** を押す
-「ホーム画面に追加」を押すと王冠マークのアイコンが表示されますので、そのまま「追加」を押してください。
-    """)
-
 # 3つのタブ構成
 tab_map, tab_chat, tab_post = st.tabs(["🗺️ 地域マップ", "💬 悩み・相談", "✍️ 投稿する"])
 
 # ==========================================
-# タブ1：地域マップ（タップで場所指定＋イベント一覧）
+# タブ1：地域マップ（タップで場所指定＋イベント一覧＋Googleマップ連携）
 # ==========================================
 with tab_map:
     st.subheader("開催中の地域イベント・居場所")
@@ -65,10 +48,16 @@ with tab_map:
         zoom_start=15,
     )
 
-    # 登録済みイベントのピン
+    # 登録済みイベントのピン（吹き出しにGoogleマップリンク付き）
     for ev in events:
         if ev.get("lat") and ev.get("lon"):
-            popup_html = f"<b>{ev['title']}</b><br>{ev.get('date', '')}<br>{ev.get('desc', '')}"
+            gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
+            popup_html = (
+                f"<b>{ev['title']}</b><br>"
+                f"{ev.get('date', '')}<br>"
+                f"{ev.get('desc', '')}<br>"
+                f"<a href='{gmap_url}' target='_blank'>🗺️ Googleマップで開く</a>"
+            )
             folium.Marker(
                 location=[ev["lat"], ev["lon"]],
                 popup=folium.Popup(popup_html, max_width=250),
@@ -108,6 +97,9 @@ with tab_map:
             st.markdown(f"**{ev['title']}** `{ev.get('category', '')}`")
             st.write(f"🗓️ {ev.get('date', '日時未定')}")
             st.write(ev.get("desc", ""))
+            if ev.get("lat") and ev.get("lon"):
+                gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
+                st.link_button("🗺️ Googleマップで場所・ルートを見る", gmap_url)
 
 # ==========================================
 # タブ2：悩み・相談（エリア絞り込み・共感・返信・通報）
@@ -237,4 +229,3 @@ with tab_post:
                     st.success("地図にイベントを登録しました！「地域マップ」タブで確認できます。")
                 else:
                     st.warning("イベント名を入力してください。")
-                    st.success("イベントを地図に登録しました！")
