@@ -152,7 +152,7 @@ with tab_chat:
                     st.rerun()
             with c2:
                 if st.button("🚩 通報", key=f"rep_{p['id']}"):
-                    supabase.table("posts").update({"is_hidden": True}).eq("id", p["id"]).execute()
+                    supabase.table("posts").update({"is_hidden": True}, returning="minimal").eq("id", p["id"]).execute()
                     st.toast("投稿を非表示にし、管理者に報告しました。")
                     st.rerun()
 
