@@ -10,13 +10,18 @@ from supabase import create_client, Client
 # ページ設定
 st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
-# 右上のStreamlitメニューを非表示にする
+# 右上のStreamlitメニュー非表示 ＆ つながり処方箋ボタンの太さ調整
 st.markdown("""
     <style>
     header[data-testid="stHeader"] {display: none;}
     .stAppDeployButton {display: none;}
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
+    .st-key-rx_entry_btn button {
+        min-height: 4.8rem !important;
+        font-size: 1.1rem !important;
+        font-weight: bold !important;
+    }
     </style>
 """, unsafe_allow_html=True)
 
@@ -135,38 +140,44 @@ if "rx_result" not in st.session_state:
     st.session_state.rx_result = None
 
 # ==========================================
-# トップヘッダー（縦3段構成）
+# ヘッダー表示（診断・ローディング・処方箋画面では非表示にして左上に戻るボタン）
 # ==========================================
-# 上段：タイトル
-st.title("🏘️ みんなの地域ひろば")
-st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
+is_rx_flow = st.session_state.active_view in [
+    "prescription",
+    "prescription_loading",
+    "prescription_result",
+]
 
-# 中段：ログイン / マイページ
-if st.session_state.active_view == "mypage":
-    if st.button("← みんなの広場に戻る", use_container_width=True):
+if is_rx_flow:
+    if st.button("← 戻る", key="back_from_rx_small"):
         st.session_state.active_view = "main"
         st.rerun()
 else:
-    if current_user:
-        if st.button("👤 マイページ", use_container_width=True):
-            st.session_state.active_view = "mypage"
+    # 上段：タイトル
+    st.title("🏘️ みんなの地域ひろば")
+    st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
+
+    # 中段：ログイン / マイページ
+    if st.session_state.active_view == "mypage":
+        if st.button("← みんなの広場に戻る", use_container_width=True):
+            st.session_state.active_view = "main"
             st.rerun()
     else:
-        if st.button("👤 ログイン", type="primary", use_container_width=True):
-            st.session_state.active_view = "mypage"
-            st.rerun()
+        if current_user:
+            if st.button("👤 マイページ", use_container_width=True):
+                st.session_state.active_view = "mypage"
+                st.rerun()
+        else:
+            if st.button("👤 ログイン", type="primary", use_container_width=True):
+                st.session_state.active_view = "mypage"
+                st.rerun()
 
-# 下段：つながり処方箋
-if st.session_state.active_view in ["prescription", "prescription_loading", "prescription_result"]:
-    if st.button("← みんなの広場に戻る", use_container_width=True, key="back_from_rx"):
-        st.session_state.active_view = "main"
-        st.rerun()
-else:
-    if st.button("💊 つながり処方箋 -今のあなたは？-", use_container_width=True):
+    # 下段：つながり処方箋（約2倍の太さ）
+    if st.button("💊 つながり処方箋 -今のあなたは？-", use_container_width=True, key="rx_entry_btn"):
         st.session_state.active_view = "prescription"
         st.rerun()
 
-st.divider()
+    st.divider()
 
 # ==========================================
 # 画面A-1：つながり処方箋（診断フォーム）
@@ -177,33 +188,36 @@ if st.session_state.active_view == "prescription":
 
     with st.form("prescription_form"):
         st.markdown("#### 1. 気持ちカード（今の気持ちを選ぶ・複数選択可）")
-        sel_feelings = st.multiselect("今はどんな気持ち？", FEELING_CARDS)
+        sel_feelings = st.multiselect("今はどんな気持ち？", FEELING_CARDS, placeholder="選択してください")
 
         st.markdown("#### 2. 困りごとカード（自分の状況を選ぶ・複数選択可）")
-        sel_troubles = st.multiselect("今はどんな状況？", TROUBLE_CARDS)
+        sel_troubles = st.multiselect("今はどんな状況？", TROUBLE_CARDS, placeholder="選択してください")
 
         st.markdown("#### 3. 行動カード（どんなことをしてみたいか選ぶ・複数選択可）")
-        sel_actions = st.multiselect("何をしてみたい？", ACTION_CARDS)
+        sel_actions = st.multiselect("何をしてみたい？", ACTION_CARDS, placeholder="選択してください")
 
         st.markdown("#### 4. 居場所カード（該当する場所を一つ選ぶ）")
-        sel_place = st.selectbox("どこに行ってみたい？", PLACE_CARDS)
+        sel_place = st.selectbox("どこに行ってみたい？", PLACE_CARDS, index=None, placeholder="選択してください")
 
         st.markdown("#### 5. つながりカード（参加後に目指す状態を選ぶ・複数選択可）")
-        sel_connections = st.multiselect("参加したあと、どうなれたら嬉しい？", CONNECTION_CARDS)
+        sel_connections = st.multiselect("参加したあと、どうなれたら嬉しい？", CONNECTION_CARDS, placeholder="選択してください")
 
         submitted_rx = st.form_submit_button("📋 処方箋をつくる", type="primary", use_container_width=True)
 
     if submitted_rx:
-        st.session_state.last_feelings = sel_feelings
-        st.session_state.rx_result = {
-            "feelings": sel_feelings,
-            "troubles": sel_troubles,
-            "actions": sel_actions,
-            "place": sel_place,
-            "connections": sel_connections,
-        }
-        st.session_state.active_view = "prescription_loading"
-        st.rerun()
+        if not sel_place:
+            st.warning("「4. 居場所カード」を1つ選択してください。")
+        else:
+            st.session_state.last_feelings = sel_feelings
+            st.session_state.rx_result = {
+                "feelings": sel_feelings,
+                "troubles": sel_troubles,
+                "actions": sel_actions,
+                "place": sel_place,
+                "connections": sel_connections,
+            }
+            st.session_state.active_view = "prescription_loading"
+            st.rerun()
 
 # ==========================================
 # 画面A-2：処方箋を作成中（ローディング画面）
