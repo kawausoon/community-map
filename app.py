@@ -41,7 +41,69 @@ DEFAULT_LON = 139.6555
 STATION_RADIUS_M = 1000
 
 # ==========================================
-# 補助関数：場所検索 ＆ 申し込み方法（URLボタン化）
+# カード定義（つながり処方箋用・全項目）
+# ==========================================
+FEELING_CARDS = [
+    "誰かと話したい", "仲間がほしい", "友達を作りたい", "一人でいるのが寂しい",
+    "地域の人と交流したい", "新しいことを始めたい", "誰かの役に立ちたい",
+    "安心できる場所がほしい", "自分の居場所がほしい", "生活に不安がある",
+    "子育てについて相談したい", "趣味を見つけたい",
+]
+
+TROUBLE_CARDS = [
+    "地域に知り合いがいない", "一人暮らしで話し相手がいない", "地域の人と交流する機会がない",
+    "近所にどんな施設があるかわからない", "参加できるイベントを知らない", "経済的な余裕がない",
+    "子どもの居場所がない", "子育てを相談できる人がいない", "高齢で外出する機会が少ない",
+    "障がいや言葉の壁があり、参加しにくい", "地域の活動に参加するきっかけがない",
+    "初めての場所に一人で行くのが不安",
+]
+
+ACTION_CARDS = [
+    "誰かとおしゃべりする", "一緒にご飯を食べる", "同じ趣味を持つ人と交流する",
+    "新しい友達を作る", "地域のイベントに参加する", "ボランティア活動をする",
+    "料理やものづくりを体験する", "スポーツや運動をする", "子どもと一緒に楽しめる活動に参加する",
+    "生活や子育てについて相談する", "勉強や新しい知識を身につける", "まずは見学だけしてみる",
+]
+
+PLACE_CARDS = [
+    "地域交流カフェ", "子ども食堂", "地域の公民館", "趣味サークル", "料理教室",
+    "スポーツ施設", "ボランティアセンター", "地域の交流イベント", "無料学習支援施設",
+    "子育て支援センター", "高齢者向け交流施設", "多文化交流施設", "福祉施設・相談窓口",
+]
+
+CONNECTION_CARDS = [
+    "顔見知りができる", "友達ができる", "一緒に活動する仲間ができる",
+    "地域に知り合いが増える", "困ったときに相談できる人ができる",
+    "安心して通える居場所ができる", "継続して参加できる活動が見つかる",
+    "地域の人との交流が増える",
+]
+
+# ==========================================
+# イベント投稿用の厳選おすすめ項目（診断カードと完全一致）
+# ==========================================
+POST_FEELING_CARDS = [
+    "誰かと話したい", "仲間がほしい", "地域の人と交流したい",
+    "安心できる場所がほしい", "子育てについて相談したい",
+]
+
+POST_TROUBLE_CARDS = [
+    "地域に知り合いがいない", "一人暮らしで話し相手がいない",
+    "子育てを相談できる人がいない", "高齢で外出する機会が少ない",
+    "初めての場所に一人で行くのが不安",
+]
+
+POST_ACTION_CARDS = [
+    "誰かとおしゃべりする", "一緒にご飯を食べる", "ボランティア活動をする",
+    "子どもと一緒に楽しめる活動に参加する", "まずは見学だけしてみる",
+]
+
+POST_CONNECTION_CARDS = [
+    "顔見知りができる", "友達ができる",
+    "困ったときに相談できる人ができる", "安心して通える居場所ができる",
+]
+
+# ==========================================
+# 補助関数：場所検索・申し込み方法・おすすめタグ改行表示
 # ==========================================
 def geocode_place(query: str):
     if not query or not query.strip():
@@ -84,43 +146,19 @@ def render_apply_method(apply_text: str):
     else:
         st.write(f"📩 **参加申し込み方法：** {text}")
 
-# ==========================================
-# カード定義（つながり処方箋 ＆ イベント登録共通）
-# ==========================================
-FEELING_CARDS = [
-    "誰かと話したい", "仲間がほしい", "友達を作りたい", "一人でいるのが寂しい",
-    "地域の人と交流したい", "新しいことを始めたい", "誰かの役に立ちたい",
-    "安心できる場所がほしい", "自分の居場所がほしい", "生活に不安がある",
-    "子育てについて相談したい", "趣味を見つけたい",
-]
-
-TROUBLE_CARDS = [
-    "地域に知り合いがいない", "一人暮らしで話し相手がいない", "地域の人と交流する機会がない",
-    "近所にどんな施設があるかわからない", "参加できるイベントを知らない", "経済的な余裕がない",
-    "子どもの居場所がない", "子育てを相談できる人がいない", "高齢で外出する機会が少ない",
-    "障がいや言葉の壁があり、参加しにくい", "地域の活動に参加するきっかけがない",
-    "初めての場所に一人で行くのが不安",
-]
-
-ACTION_CARDS = [
-    "誰かとおしゃべりする", "一緒にご飯を食べる", "同じ趣味を持つ人と交流する",
-    "新しい友達を作る", "地域のイベントに参加する", "ボランティア活動をする",
-    "料理やものづくりを体験する", "スポーツや運動をする", "子どもと一緒に楽しめる活動に参加する",
-    "生活や子育てについて相談する", "勉強や新しい知識を身につける", "まずは見学だけしてみる",
-]
-
-PLACE_CARDS = [
-    "地域交流カフェ", "子ども食堂", "地域の公民館", "趣味サークル", "料理教室",
-    "スポーツ施設", "ボランティアセンター", "地域の交流イベント", "無料学習支援施設",
-    "子育て支援センター", "高齢者向け交流施設", "多文化交流施設", "福祉施設・相談窓口",
-]
-
-CONNECTION_CARDS = [
-    "顔見知りができる", "友達ができる", "一緒に活動する仲間ができる",
-    "地域に知り合いが増える", "困ったときに相談できる人ができる",
-    "安心して通える居場所ができる", "継続して参加できる活動が見つかる",
-    "地域の人との交流が増える",
-]
+def render_target_tags(tags: list):
+    if not tags:
+        return
+    tag_set = set(tags)
+    groups = [
+        ("気持ち", [t for t in FEELING_CARDS if t in tag_set]),
+        ("困りごと", [t for t in TROUBLE_CARDS if t in tag_set]),
+        ("行動", [t for t in ACTION_CARDS if t in tag_set]),
+        ("つながり", [t for t in CONNECTION_CARDS if t in tag_set]),
+    ]
+    lines = [f"・**{label}：** {' / '.join(items)}" for label, items in groups if items]
+    if lines:
+        st.markdown("💡 **こんな人におすすめ**\n" + "\n".join(lines))
 
 # ==========================================
 # セッション管理（リロードしてもログインを維持）
@@ -201,16 +239,10 @@ if "focused_event_id" not in st.session_state:
     st.session_state.focused_event_id = None
 
 # ==========================================
-# ヘッダー表示（診断・ローディング・処方箋画面では非表示にして左上に戻るボタン）
+# ヘッダー表示（メイン画面以外＝マイページ・診断・ローディング・処方箋では非表示にして左上に戻るボタン）
 # ==========================================
-is_rx_flow = st.session_state.active_view in [
-    "prescription",
-    "prescription_loading",
-    "prescription_result",
-]
-
-if is_rx_flow:
-    if st.button("← 戻る", key="back_from_rx_small"):
+if st.session_state.active_view != "main":
+    if st.button("← 戻る", key="back_to_main_small"):
         st.session_state.active_view = "main"
         st.rerun()
 else:
@@ -219,19 +251,14 @@ else:
     st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
 
     # 中段：ログイン / マイページ
-    if st.session_state.active_view == "mypage":
-        if st.button("← みんなの広場に戻る", use_container_width=True):
-            st.session_state.active_view = "main"
+    if current_user:
+        if st.button("👤 マイページ", use_container_width=True):
+            st.session_state.active_view = "mypage"
             st.rerun()
     else:
-        if current_user:
-            if st.button("👤 マイページ", use_container_width=True):
-                st.session_state.active_view = "mypage"
-                st.rerun()
-        else:
-            if st.button("👤 ログイン", type="primary", use_container_width=True):
-                st.session_state.active_view = "mypage"
-                st.rerun()
+        if st.button("👤 ログイン", type="primary", use_container_width=True):
+            st.session_state.active_view = "mypage"
+            st.rerun()
 
     # 下段：つながり処方箋（ベージュ・約2倍の太さ）
     if st.button("💊 つながり処方箋 -今のあなたは？-", use_container_width=True, key="rx_entry_btn"):
@@ -339,7 +366,6 @@ elif st.session_state.active_view == "prescription_result":
     st.divider()
 
     all_events = supabase.table("events").select("*").order("id", desc=True).execute().data
-    user_tags = set(rx["feelings"] + rx["troubles"] + rx["actions"] + rx["connections"])
 
     scored_events = []
     for ev in all_events:
@@ -724,8 +750,7 @@ else:
                     st.image(ev["image_url"], use_container_width=True)
                 st.write(f"🗓️ {ev.get('date', '日時未定')} ｜ 💰 {ev.get('fee') or '現地確認'}")
                 st.write(ev.get("desc", ""))
-                if ev.get("target_tags"):
-                    st.caption("💡 こんな人におすすめ：" + " / ".join(ev["target_tags"]))
+                render_target_tags(ev.get("target_tags"))
                 render_apply_method(ev.get("apply_method"))
 
                 if ev.get("lat") and ev.get("lon"):
@@ -920,10 +945,10 @@ else:
 
                     st.divider()
                     st.markdown("#### 🎯 こんな人におすすめ！（任意・処方箋のマッチングに使われます）")
-                    ev_rec_feelings = st.pills("こんな気持ちの人におすすめ", FEELING_CARDS, selection_mode="multi")
-                    ev_rec_troubles = st.pills("こんな困りごとがある人におすすめ", TROUBLE_CARDS, selection_mode="multi")
-                    ev_rec_actions = st.pills("こんなことをしてみたい人におすすめ", ACTION_CARDS, selection_mode="multi")
-                    ev_rec_connections = st.pills("参加後に目指せるつながり", CONNECTION_CARDS, selection_mode="multi")
+                    ev_rec_feelings = st.pills("気持ち", POST_FEELING_CARDS, selection_mode="multi")
+                    ev_rec_troubles = st.pills("困りごと", POST_TROUBLE_CARDS, selection_mode="multi")
+                    ev_rec_actions = st.pills("行動", POST_ACTION_CARDS, selection_mode="multi")
+                    ev_rec_connections = st.pills("つながり", POST_CONNECTION_CARDS, selection_mode="multi")
 
                     if st.form_submit_button("地図に登録する", type="primary"):
                         if ev_title.strip():
