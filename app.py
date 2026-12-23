@@ -25,6 +25,11 @@ st.markdown("""
         padding-top: 1.2rem !important;
     }
 
+    h1 {
+        font-size: clamp(1.35rem, 6.2vw, 2.2rem) !important;
+        white-space: nowrap !important;
+    }
+
 
     /* つながり処方箋ボタン（ベージュ・大きめ・文字は普通の太さ） */
     .st-key-rx_entry_btn button {
