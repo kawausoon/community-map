@@ -85,7 +85,7 @@ def render_apply_method(apply_text: str):
         st.write(f"📩 **参加申し込み方法：** {text}")
 
 # ==========================================
-# カード定義（つながり処方箋用）
+# カード定義（つながり処方箋 ＆ イベント登録共通）
 # ==========================================
 FEELING_CARDS = [
     "誰かと話したい", "仲間がほしい", "友達を作りたい", "一人でいるのが寂しい",
@@ -316,7 +316,7 @@ elif st.session_state.active_view == "prescription_loading":
     st.rerun()
 
 # ==========================================
-# 画面A-3：つながり処方箋（結果画面）
+# 画面A-3：つながり処方箋（結果画面・タグ一致度でランキング表示）
 # ==========================================
 elif st.session_state.active_view == "prescription_result":
     rx = st.session_state.rx_result
@@ -339,20 +339,34 @@ elif st.session_state.active_view == "prescription_result":
     st.divider()
 
     all_events = supabase.table("events").select("*").order("id", desc=True).execute().data
-    matched_events = [ev for ev in all_events if ev.get("place_type") == rx["place"]]
+    user_tags = set(rx["feelings"] + rx["troubles"] + rx["actions"] + rx["connections"])
 
-    if matched_events:
-        st.success(f"「{rx['place']}」にぴったりのイベントが **{len(matched_events)}件** 見つかりました！")
-        target_events = matched_events
+    scored_events = []
+    for ev in all_events:
+        place_match = ev.get("place_type") == rx["place"]
+        ev_tags = set(ev.get("target_tags") or [])
+        matched_tags = [t for t in (rx["feelings"] + rx["troubles"] + rx["actions"] + rx["connections"]) if t in ev_tags]
+        score = (5 if place_match else 0) + len(matched_tags)
+        if score > 0:
+            scored_events.append((score, place_match, matched_tags, ev))
+
+    scored_events.sort(key=lambda x: x[0], reverse=True)
+
+    if scored_events:
+        st.success(f"あなたのカードに合うイベントが **{len(scored_events)}件** 見つかりました！（おすすめ順）")
+        display_list = scored_events
     else:
-        st.info(f"現在「{rx['place']}」に一致する登録イベントはまだありませんが、代わりに開催中の地域イベントをご紹介します。")
-        target_events = all_events[:3]
+        st.info(f"現在「{rx['place']}」や選んだカードに一致する登録イベントはまだありませんが、代わりに開催中の地域イベントをご紹介します。")
+        display_list = [(0, False, [], ev) for ev in all_events[:3]]
 
-    for ev in target_events:
+    for score, place_match, matched_tags, ev in display_list:
         with st.container(border=True):
             st.markdown(f"#### {ev['title']}")
             if ev.get("place_type"):
                 st.markdown(f"`{ev.get('place_type')}` `{ev.get('category', '')}`")
+            if matched_tags or place_match:
+                points = ([ev["place_type"]] if place_match else []) + matched_tags
+                st.success("✨ あなたにぴったりのポイント： " + " / ".join(points))
             if ev.get("image_url"):
                 st.image(ev["image_url"], use_container_width=True)
             st.write(f"🗓️ **開催日時：** {ev.get('date', '日時未定')}")
@@ -710,6 +724,8 @@ else:
                     st.image(ev["image_url"], use_container_width=True)
                 st.write(f"🗓️ {ev.get('date', '日時未定')} ｜ 💰 {ev.get('fee') or '現地確認'}")
                 st.write(ev.get("desc", ""))
+                if ev.get("target_tags"):
+                    st.caption("💡 こんな人におすすめ：" + " / ".join(ev["target_tags"]))
                 render_apply_method(ev.get("apply_method"))
 
                 if ev.get("lat") and ev.get("lon"):
@@ -902,8 +918,21 @@ else:
                         ev_lon = st.number_input("経度", value=float(st.session_state.post_lon), format="%.6f")
                     ev_desc = st.text_area("詳細・持ち物など", placeholder="例：参加無料、申し込み不要です。")
 
+                    st.divider()
+                    st.markdown("#### 🎯 こんな人におすすめ！（任意・処方箋のマッチングに使われます）")
+                    ev_rec_feelings = st.pills("こんな気持ちの人におすすめ", FEELING_CARDS, selection_mode="multi")
+                    ev_rec_troubles = st.pills("こんな困りごとがある人におすすめ", TROUBLE_CARDS, selection_mode="multi")
+                    ev_rec_actions = st.pills("こんなことをしてみたい人におすすめ", ACTION_CARDS, selection_mode="multi")
+                    ev_rec_connections = st.pills("参加後に目指せるつながり", CONNECTION_CARDS, selection_mode="multi")
+
                     if st.form_submit_button("地図に登録する", type="primary"):
                         if ev_title.strip():
+                            target_tags = (
+                                (ev_rec_feelings or [])
+                                + (ev_rec_troubles or [])
+                                + (ev_rec_actions or [])
+                                + (ev_rec_connections or [])
+                            )
                             supabase.table("events").insert({
                                 "user_id": current_user.id,
                                 "title": ev_title.strip(),
@@ -916,6 +945,7 @@ else:
                                 "lat": ev_lat,
                                 "lon": ev_lon,
                                 "desc": ev_desc.strip(),
+                                "target_tags": target_tags,
                             }).execute()
                             st.toast("地図にイベントを登録しました！")
                             st.rerun()
