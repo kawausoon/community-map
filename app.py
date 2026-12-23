@@ -232,24 +232,36 @@ if st.session_state.active_view == "prescription":
 # ==========================================
 elif st.session_state.active_view == "prescription_loading":
     st.markdown("<br>", unsafe_allow_html=True)
-    st.subheader("💊 あなただけの「つながり処方箋」を作成中...")
+    st.markdown(
+        "<h2 style='text-align: center;'>✨ つながり処方箋を作成中！！ ✨</h2>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        "<p style='text-align: center; font-size: 1.05rem;'>あなたにぴったりの居場所を探しています！ちょっと待っててね！</p>",
+        unsafe_allow_html=True,
+    )
+
     progress_bar = st.progress(0)
     status_text = st.empty()
 
-    status_text.write("選んだ気持ちと状況を読み込んでいます...")
+    status_text.markdown("<p style='text-align: center; font-size: 1.1rem;'>🔍 選んだ気持ちと状況をチェック中...！</p>", unsafe_allow_html=True)
     time.sleep(0.6)
     progress_bar.progress(35)
 
-    status_text.write("地域のイベント・居場所からぴったりの候補を探しています...")
+    status_text.markdown("<p style='text-align: center; font-size: 1.1rem;'>🗺️ 地域のイベント・居場所からぴったりの候補を探しています...！</p>", unsafe_allow_html=True)
     time.sleep(0.7)
     progress_bar.progress(75)
 
-    status_text.write("処方箋を仕上げています...")
+    status_text.markdown("<p style='text-align: center; font-size: 1.1rem;'>🎁 もうすぐ完成！処方箋を仕上げています...！</p>", unsafe_allow_html=True)
     time.sleep(0.5)
     progress_bar.progress(100)
 
+    status_text.markdown("<p style='text-align: center; font-size: 1.2rem; font-weight: bold;'>🎉 できました！！</p>", unsafe_allow_html=True)
+    time.sleep(0.4)
+
     st.session_state.active_view = "prescription_result"
     st.rerun()
+
 
 # ==========================================
 # 画面A-3：つながり処方箋（結果画面）
