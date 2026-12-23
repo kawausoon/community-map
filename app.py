@@ -26,7 +26,7 @@ st.markdown("""
     }
 
     h1 {
-        font-size: clamp(1.35rem, 8.0vw, 2.2rem) !important;
+        font-size: clamp(1.35rem, 8.5vw, 2.2rem) !important;
         white-space: nowrap !important;
     }
 
