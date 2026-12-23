@@ -1,3 +1,4 @@
+import time
 import uuid
 import base64
 import datetime
@@ -125,7 +126,7 @@ def clear_login_session():
     for k in ["access_token", "refresh_token", "user"]:
         st.session_state.pop(k, None)
 
-# 画面遷移状態の管理（main / mypage / prescription）
+# 画面遷移状態の管理（main / mypage / prescription / prescription_loading / prescription_result）
 if "active_view" not in st.session_state:
     st.session_state.active_view = "main"
 if "last_feelings" not in st.session_state:
@@ -156,7 +157,7 @@ else:
             st.rerun()
 
 # 下段：つながり処方箋
-if st.session_state.active_view == "prescription":
+if st.session_state.active_view in ["prescription", "prescription_loading", "prescription_result"]:
     if st.button("← みんなの広場に戻る", use_container_width=True, key="back_from_rx"):
         st.session_state.active_view = "main"
         st.rerun()
@@ -168,7 +169,7 @@ else:
 st.divider()
 
 # ==========================================
-# 画面A：つながり処方箋（5つのカード診断 → おすすめイベント提案）
+# 画面A-1：つながり処方箋（診断フォーム）
 # ==========================================
 if st.session_state.active_view == "prescription":
     st.subheader("💊 つながり処方箋 -今のあなたは？-")
@@ -201,69 +202,106 @@ if st.session_state.active_view == "prescription":
             "place": sel_place,
             "connections": sel_connections,
         }
+        st.session_state.active_view = "prescription_loading"
+        st.rerun()
 
-    # 診断結果（処方箋）の表示
-    if st.session_state.rx_result:
-        rx = st.session_state.rx_result
-        st.divider()
-        st.markdown("### 📜 あなたへの「つながり処方箋」")
+# ==========================================
+# 画面A-2：処方箋を作成中（ローディング画面）
+# ==========================================
+elif st.session_state.active_view == "prescription_loading":
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.subheader("💊 あなただけの「つながり処方箋」を作成中...")
+    progress_bar = st.progress(0)
+    status_text = st.empty()
+
+    status_text.write("選んだ気持ちと状況を読み込んでいます...")
+    time.sleep(0.6)
+    progress_bar.progress(35)
+
+    status_text.write("地域のイベント・居場所からぴったりの候補を探しています...")
+    time.sleep(0.7)
+    progress_bar.progress(75)
+
+    status_text.write("処方箋を仕上げています...")
+    time.sleep(0.5)
+    progress_bar.progress(100)
+
+    st.session_state.active_view = "prescription_result"
+    st.rerun()
+
+# ==========================================
+# 画面A-3：つながり処方箋（結果画面）
+# ==========================================
+elif st.session_state.active_view == "prescription_result":
+    rx = st.session_state.rx_result
+    if not rx:
+        st.session_state.active_view = "prescription"
+        st.rerun()
+
+    st.subheader("📜 あなたへの「つながり処方箋」")
+    with st.container(border=True):
+        st.markdown(f"**選んだ気持ち：** {'、'.join(rx['feelings']) if rx['feelings'] else '未選択'}")
+        st.markdown(f"**今の困りごと：** {'、'.join(rx['troubles']) if rx['troubles'] else '未選択'}")
+        st.markdown(f"**やってみたいこと：** {'、'.join(rx['actions']) if rx['actions'] else '未選択'}")
+        st.markdown(f"**居場所カード：** `{rx['place']}`")
+        st.markdown(f"**目指すつながり：** {'、'.join(rx['connections']) if rx['connections'] else '未選択'}")
+
+    if st.button("🔄 カードを選び直してもう一度診断する", use_container_width=True):
+        st.session_state.active_view = "prescription"
+        st.rerun()
+
+    st.divider()
+
+    # eventsテーブルから一致する居場所タイプのイベントを取得
+    all_events = supabase.table("events").select("*").order("id", desc=True).execute().data
+    matched_events = [ev for ev in all_events if ev.get("place_type") == rx["place"]]
+
+    if matched_events:
+        st.success(f"「{rx['place']}」にぴったりのイベントが **{len(matched_events)}件** 見つかりました！")
+        target_events = matched_events
+    else:
+        st.info(f"現在「{rx['place']}」に一致する登録イベントはまだありませんが、代わりに開催中の地域イベントをご紹介します。")
+        target_events = all_events[:3]
+
+    for ev in target_events:
         with st.container(border=True):
-            st.markdown(f"**選んだ気持ち：** {'、'.join(rx['feelings']) if rx['feelings'] else '未選択'}")
-            st.markdown(f"**今の困りごと：** {'、'.join(rx['troubles']) if rx['troubles'] else '未選択'}")
-            st.markdown(f"**やってみたいこと：** {'、'.join(rx['actions']) if rx['actions'] else '未選択'}")
-            st.markdown(f"**居場所カード：** `{rx['place']}`")
-            st.markdown(f"**目指すつながり：** {'、'.join(rx['connections']) if rx['connections'] else '未選択'}")
+            st.markdown(f"#### {ev['title']}")
+            if ev.get("place_type"):
+                st.markdown(f"`{ev.get('place_type')}` `{ev.get('category', '')}`")
+            if ev.get("image_url"):
+                st.image(ev["image_url"], use_container_width=True)
+            st.write(f"🗓️ **開催日時：** {ev.get('date', '日時未定')}")
+            st.write(f"💰 **参加費：** {ev.get('fee') or '未設定（無料・現地確認）'}")
+            st.write(f"📝 **イベントの説明：** {ev.get('desc', '')}")
+            st.write(f"📩 **参加申し込み方法：** {ev.get('apply_method') or '当日そのままご参加ください'}")
 
-        # eventsテーブルから一致する居場所タイプのイベントを取得
-        all_events = supabase.table("events").select("*").order("id", desc=True).execute().data
-        matched_events = [ev for ev in all_events if ev.get("place_type") == rx["place"]]
+            if ev.get("lat") and ev.get("lon"):
+                gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
+                st.link_button("🗺️ 開催場所をGoogleマップで見る", gmap_url)
 
-        if matched_events:
-            st.success(f"「{rx['place']}」にぴったりのイベントが **{len(matched_events)}件** 見つかりました！")
-            target_events = matched_events
-        else:
-            st.info(f"現在「{rx['place']}」に一致する登録イベントはまだありませんが、代わりに開催中の地域イベントをご紹介します。")
-            target_events = all_events[:3]
-
-        for ev in target_events:
-            with st.container(border=True):
-                st.markdown(f"#### {ev['title']}")
-                if ev.get("place_type"):
-                    st.markdown(f"`{ev.get('place_type')}` `{ev.get('category', '')}`")
-                if ev.get("image_url"):
-                    st.image(ev["image_url"], use_container_width=True)
-                st.write(f"🗓️ **開催日時：** {ev.get('date', '日時未定')}")
-                st.write(f"💰 **参加費：** {ev.get('fee') or '未設定（無料・現地確認）'}")
-                st.write(f"📝 **イベントの説明：** {ev.get('desc', '')}")
-                st.write(f"📩 **参加申し込み方法：** {ev.get('apply_method') or '当日そのままご参加ください'}")
-
-                if ev.get("lat") and ev.get("lon"):
-                    gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
-                    st.link_button("🗺️ 開催場所をGoogleマップで見る", gmap_url)
-
-                # つながり手帳へ記録するボタン
-                if current_user:
-                    with st.expander("📔 このイベントを「つながり手帳」に記録する"):
-                        with st.form(key=f"rx_log_{ev['id']}", clear_on_submit=True):
-                            log_date = st.date_input("参加日", value=datetime.date.today())
-                            log_imp = st.text_area("感想・メモ", placeholder="例：初めてだったけど皆さん優しくて楽しかったです！")
-                            log_photo = st.file_uploader("写真（任意）", type=["png", "jpg", "jpeg"], key=f"rx_photo_{ev['id']}")
-                            if st.form_submit_button("つながり手帳に保存する", type="primary"):
-                                photo_b64 = None
-                                if log_photo is not None:
-                                    photo_b64 = base64.b64encode(log_photo.getvalue()).decode("utf-8")
-                                supabase.table("event_logs").insert({
-                                    "user_id": current_user.id,
-                                    "event_id": ev["id"],
-                                    "event_title": ev["title"],
-                                    "joined_date": str(log_date),
-                                    "impression": log_imp.strip(),
-                                    "photo_base64": photo_b64,
-                                    "feeling_cards": rx["feelings"],
-                                }).execute()
-                                st.success("「つながり手帳」に記録しました！マイページからいつでも見返せます。")
-                else:
-                    st.caption("※ログインすると、参加した記録をマイページの「つながり手帳」に残せます。")
+            # つながり手帳へ記録するボタン
+            if current_user:
+                with st.expander("📔 このイベントを「つながり手帳」に記録する"):
+                    with st.form(key=f"rx_log_{ev['id']}", clear_on_submit=True):
+                        log_date = st.date_input("参加日", value=datetime.date.today())
+                        log_imp = st.text_area("感想・メモ", placeholder="例：初めてだったけど皆さん優しくて楽しかったです！")
+                        log_photo = st.file_uploader("写真（任意）", type=["png", "jpg", "jpeg"], key=f"rx_photo_{ev['id']}")
+                        if st.form_submit_button("つながり手帳に保存する", type="primary"):
+                            photo_b64 = None
+                            if log_photo is not None:
+                                photo_b64 = base64.b64encode(log_photo.getvalue()).decode("utf-8")
+                            supabase.table("event_logs").insert({
+                                "user_id": current_user.id,
+                                "event_id": ev["id"],
+                                "event_title": ev["title"],
+                                "joined_date": str(log_date),
+                                "impression": log_imp.strip(),
+                                "photo_base64": photo_b64,
+                                "feeling_cards": rx["feelings"],
+                            }).execute()
+                            st.success("「つながり手帳」に記録しました！マイページからいつでも見返せます。")
+            else:
+                st.caption("※ログインすると、参加した記録をマイページの「つながり手帳」に残せます。")
 
 # ==========================================
 # 画面B：マイページ（ログイン・新規登録・つながり手帳・自分の投稿管理）
