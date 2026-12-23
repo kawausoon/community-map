@@ -2,4 +2,5 @@ streamlit
 folium
 streamlit-folium
 supabase
+extra-streamlit-components
 requests
