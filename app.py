@@ -2,6 +2,7 @@ import time
 import uuid
 import base64
 import datetime
+import requests
 import streamlit as st
 import folium
 from streamlit_folium import st_folium
@@ -32,6 +33,38 @@ st.markdown("""
     }
     </style>
 """, unsafe_allow_html=True)
+
+# デフォルトの座標と半径（1km）
+DEFAULT_LAT = 35.6475
+DEFAULT_LON = 139.6555
+STATION_RADIUS_M = 1000
+
+# ==========================================
+# 場所・駅名から緯度経度を検索する関数（Nominatim API・無料）
+# ==========================================
+def geocode_place(query: str):
+    if not query or not query.strip():
+        return None
+    try:
+        url = "https://nominatim.openstreetmap.org/search"
+        params = {
+            "q": query.strip(),
+            "format": "json",
+            "limit": 1,
+            "countrycodes": "jp",
+        }
+        headers = {"User-Agent": "CommunityHirobaApp/1.0"}
+        res = requests.get(url, params=params, headers=headers, timeout=5)
+        data = res.json()
+        if data:
+            return (
+                round(float(data[0]["lat"]), 6),
+                round(float(data[0]["lon"]), 6),
+                data[0].get("display_name", query.strip()),
+            )
+    except Exception:
+        pass
+    return None
 
 # ==========================================
 # カード定義（つながり処方箋用）
@@ -228,7 +261,7 @@ if st.session_state.active_view == "prescription":
             st.rerun()
 
 # ==========================================
-# 画面A-2：処方箋を作成中（ローディング画面）
+# 画面A-2：処方箋を作成中（ローディング画面・各0.8秒）
 # ==========================================
 elif st.session_state.active_view == "prescription_loading":
     st.markdown("<br>", unsafe_allow_html=True)
@@ -261,7 +294,6 @@ elif st.session_state.active_view == "prescription_loading":
 
     st.session_state.active_view = "prescription_result"
     st.rerun()
-
 
 # ==========================================
 # 画面A-3：つながり処方箋（結果画面）
@@ -338,7 +370,7 @@ elif st.session_state.active_view == "prescription_result":
                 st.caption("※ログインすると、参加した記録をマイページの「つながり手帳」に残せます。")
 
 # ==========================================
-# 画面B：マイページ（ログイン・新規登録・つながり手帳・自分の投稿管理）
+# 画面B：マイページ（ログイン・新規登録・最寄り駅設定・つながり手帳・自分の投稿管理）
 # ==========================================
 elif st.session_state.active_view == "mypage":
     if not current_user:
@@ -348,17 +380,27 @@ elif st.session_state.active_view == "mypage":
         if auth_mode == "はじめての方（新規登録）":
             with st.form("signup_form"):
                 new_nick = st.text_input("ニックネーム（地域で表示される名前）", placeholder="例：あおぞら")
+                new_station = st.text_input("最寄り駅（任意・地図に半径1kmの範囲を表示します）", placeholder="例：三軒茶屋駅")
                 new_email = st.text_input("メールアドレス", placeholder="example@email.com")
                 new_pass = st.text_input("パスワード（6文字以上）", type="password")
                 if st.form_submit_button("アカウントを作成する", type="primary"):
                     if not new_nick.strip() or not new_email.strip() or len(new_pass) < 6:
                         st.warning("ニックネーム・メールアドレスを入力し、パスワードは6文字以上にしてください。")
                     else:
+                        user_meta = {"nickname": new_nick.strip()}
+                        if new_station.strip():
+                            geo = geocode_place(new_station.strip())
+                            if geo:
+                                user_meta["station_name"] = new_station.strip()
+                                user_meta["station_lat"] = geo[0]
+                                user_meta["station_lon"] = geo[1]
+                            else:
+                                st.warning(f"「{new_station.strip()}」の場所が見つかりませんでした。登録後にマイページから設定できます。")
                         try:
                             res = supabase.auth.sign_up({
                                 "email": new_email.strip(),
                                 "password": new_pass,
-                                "options": {"data": {"nickname": new_nick.strip()}},
+                                "options": {"data": user_meta},
                             })
                             if res.session and res.user:
                                 save_login_session(res.session, res.user)
@@ -389,9 +431,13 @@ elif st.session_state.active_view == "mypage":
                         st.error("メールアドレスまたはパスワードが正しくありません。")
 
     else:
-        nick = (current_user.user_metadata or {}).get("nickname", "住民さん")
+        meta = current_user.user_metadata or {}
+        nick = meta.get("nickname", "住民さん")
+        station_name = meta.get("station_name", "")
+
         st.subheader(f"👤 {nick} さんのマイページ")
         st.write(f"登録メールアドレス：`{current_user.email}`")
+        st.write(f"登録中の最寄り駅：`{station_name if station_name else '未設定'}`（地図に半径1kmを表示）")
 
         with st.expander("✏️ ニックネームを変更する"):
             with st.form("update_nick_form"):
@@ -404,6 +450,30 @@ elif st.session_state.active_view == "mypage":
                             session_store[sid]["user"] = updated.user
                         st.success("ニックネームを更新しました！")
                         st.rerun()
+
+        with st.expander("🚉 最寄り駅を設定・変更する"):
+            with st.form("update_station_form"):
+                edited_station = st.text_input("最寄り駅名", value=station_name, placeholder="例：三軒茶屋駅、渋谷駅")
+                if st.form_submit_button("最寄り駅を保存"):
+                    if edited_station.strip():
+                        geo = geocode_place(edited_station.strip())
+                        if geo:
+                            updated = supabase.auth.update_user({
+                                "data": {
+                                    "station_name": edited_station.strip(),
+                                    "station_lat": geo[0],
+                                    "station_lon": geo[1],
+                                }
+                            })
+                            st.session_state["user"] = updated.user
+                            if sid and sid in session_store:
+                                session_store[sid]["user"] = updated.user
+                            st.success(f"最寄り駅を「{edited_station.strip()}」に設定しました！地域マップに半径1kmの範囲が表示されます。")
+                            st.rerun()
+                        else:
+                            st.error("駅が見つかりませんでした。「〇〇駅」のように駅名を付けて試してください。")
+                    else:
+                        st.warning("駅名を入力してください。")
 
         if st.button("🚪 ログアウト"):
             try:
@@ -534,17 +604,39 @@ else:
             query = query.eq("category", selected_cat)
         events = query.execute().data
 
-        if "clicked_lat" not in st.session_state:
-            st.session_state.clicked_lat = 35.6475
-            st.session_state.clicked_lon = 139.6555
-            st.session_state.has_clicked = False
+        # 最寄り駅が登録されていればそこを中心＋半径1kmの円を表示
+        meta = (current_user.user_metadata or {}) if current_user else {}
+        st_lat = meta.get("station_lat")
+        st_lon = meta.get("station_lon")
+        st_name = meta.get("station_name")
 
-        st.info("💡 新しいイベントを立てたい場所があれば、地図上をタップしてから「投稿する」タブを開いてください。")
+        if st_lat and st_lon:
+            center_lat, center_lon = float(st_lat), float(st_lon)
+            zoom_level = 14
+            st.caption(f"🚉 最寄り駅「{st_name}」から半径1kmのエリアを表示中（マイページで変更できます）")
+        else:
+            center_lat, center_lon = DEFAULT_LAT, DEFAULT_LON
+            zoom_level = 14
+            if current_user:
+                st.caption("💡 マイページで「最寄り駅」を登録すると、駅を中心に半径1kmの範囲が表示されます。")
 
-        m = folium.Map(
-            location=[st.session_state.clicked_lat, st.session_state.clicked_lon],
-            zoom_start=15,
-        )
+        m = folium.Map(location=[center_lat, center_lon], zoom_start=zoom_level)
+
+        if st_lat and st_lon:
+            folium.Circle(
+                location=[center_lat, center_lon],
+                radius=STATION_RADIUS_M,
+                color="#3388ff",
+                fill=True,
+                fill_color="#3388ff",
+                fill_opacity=0.1,
+                tooltip=f"{st_name}から半径1km",
+            ).add_to(m)
+            folium.Marker(
+                location=[center_lat, center_lon],
+                tooltip=f"最寄り駅：{st_name}",
+                icon=folium.Icon(color="green", icon="home"),
+            ).add_to(m)
 
         for ev in events:
             if ev.get("lat") and ev.get("lon"):
@@ -562,26 +654,7 @@ else:
                     icon=folium.Icon(color="blue", icon="info-sign"),
                 ).add_to(m)
 
-        if st.session_state.has_clicked:
-            folium.Marker(
-                location=[st.session_state.clicked_lat, st.session_state.clicked_lon],
-                tooltip="選択中の場所",
-                icon=folium.Icon(color="red", icon="pushpin"),
-            ).add_to(m)
-
-        map_data = st_folium(m, width=700, height=400, returned_objects=["last_clicked"])
-
-        if map_data and map_data.get("last_clicked"):
-            new_lat = map_data["last_clicked"]["lat"]
-            new_lon = map_data["last_clicked"]["lng"]
-            if (new_lat != st.session_state.clicked_lat) or (new_lon != st.session_state.clicked_lon):
-                st.session_state.clicked_lat = round(new_lat, 6)
-                st.session_state.clicked_lon = round(new_lon, 6)
-                st.session_state.has_clicked = True
-                st.rerun()
-
-        if st.session_state.has_clicked:
-            st.success(f"📍 選択中の場所：緯度 {st.session_state.clicked_lat} / 経度 {st.session_state.clicked_lon}（「投稿する」タブでそのまま登録できます）")
+        st_folium(m, width=700, height=400, returned_objects=[], key="main_map")
 
         st.divider()
         st.markdown("### 📋 イベント一覧")
@@ -686,7 +759,8 @@ else:
                 st.session_state.active_view = "mypage"
                 st.rerun()
         else:
-            default_nick = (current_user.user_metadata or {}).get("nickname", "住民さん")
+            meta = current_user.user_metadata or {}
+            default_nick = meta.get("nickname", "住民さん")
             post_type = st.radio("投稿の種類を選んでください", ["💬 悩み・相談を投稿する", "📍 地図にイベントを登録する"], horizontal=True)
 
             if post_type == "💬 悩み・相談を投稿する":
@@ -712,7 +786,58 @@ else:
                             st.warning("内容を入力してください。")
 
             else:
-                st.caption("※「地域マップ」タブで地図をタップすると、下の緯度・経度が自動で入ります。")
+                # 投稿用ピンの初期位置（最寄り駅があればそこ、なければデフォルト）
+                if "post_lat" not in st.session_state:
+                    st.session_state.post_lat = float(meta.get("station_lat") or DEFAULT_LAT)
+                    st.session_state.post_lon = float(meta.get("station_lon") or DEFAULT_LON)
+                    st.session_state.post_place_label = ""
+
+                st.markdown("#### 📍 開催場所を選ぶ")
+                col_s1, col_s2 = st.columns([3, 1], vertical_alignment="bottom")
+                with col_s1:
+                    search_q = st.text_input("建物名・駅名・住所で検索", placeholder="例：世田谷区役所、三軒茶屋駅")
+                with col_s2:
+                    if st.button("🔍 検索", use_container_width=True):
+                        geo = geocode_place(search_q)
+                        if geo:
+                            st.session_state.post_lat = geo[0]
+                            st.session_state.post_lon = geo[1]
+                            st.session_state.post_place_label = geo[2]
+                            st.rerun()
+                        else:
+                            st.warning("場所が見つかりませんでした。下の地図をタップして指定してください。")
+
+                if st.session_state.post_place_label:
+                    st.caption(f"検索結果：{st.session_state.post_place_label}")
+
+                st.caption("※下の地図をタップして赤いピンの位置を微調整することもできます。")
+                post_m = folium.Map(
+                    location=[st.session_state.post_lat, st.session_state.post_lon],
+                    zoom_start=15,
+                )
+                folium.Marker(
+                    location=[st.session_state.post_lat, st.session_state.post_lon],
+                    tooltip="イベント開催場所",
+                    icon=folium.Icon(color="red", icon="pushpin"),
+                ).add_to(post_m)
+
+                post_map_data = st_folium(
+                    post_m,
+                    width=700,
+                    height=300,
+                    returned_objects=["last_clicked"],
+                    key="post_map",
+                )
+
+                if post_map_data and post_map_data.get("last_clicked"):
+                    clicked_lat = round(post_map_data["last_clicked"]["lat"], 6)
+                    clicked_lon = round(post_map_data["last_clicked"]["lng"], 6)
+                    if clicked_lat != st.session_state.post_lat or clicked_lon != st.session_state.post_lon:
+                        st.session_state.post_lat = clicked_lat
+                        st.session_state.post_lon = clicked_lon
+                        st.session_state.post_place_label = ""
+                        st.rerun()
+
                 with st.form("new_event_form", clear_on_submit=True):
                     ev_title = st.text_input("イベント名", placeholder="例：公園でおはなし会")
                     ev_cat = st.selectbox("カテゴリ", ["お買い物・食", "学び・相談", "子育て・交流", "防災・安全"])
@@ -723,9 +848,9 @@ else:
                     ev_img_url = st.text_input("イベント写真のURL（任意）", placeholder="https://...")
                     col_lat, col_lon = st.columns(2)
                     with col_lat:
-                        ev_lat = st.number_input("緯度", value=float(st.session_state.clicked_lat), format="%.6f")
+                        ev_lat = st.number_input("緯度", value=float(st.session_state.post_lat), format="%.6f")
                     with col_lon:
-                        ev_lon = st.number_input("経度", value=float(st.session_state.clicked_lon), format="%.6f")
+                        ev_lon = st.number_input("経度", value=float(st.session_state.post_lon), format="%.6f")
                     ev_desc = st.text_area("詳細・持ち物など", placeholder="例：参加無料、申し込み不要です。")
 
                     if st.form_submit_button("地図に登録する", type="primary"):
@@ -743,7 +868,6 @@ else:
                                 "lon": ev_lon,
                                 "desc": ev_desc.strip(),
                             }).execute()
-                            st.session_state.has_clicked = False
                             st.success("地図にイベントを登録しました！「地域マップ」タブと「つながり処方箋」に反映されます。")
                         else:
                             st.warning("イベント名を入力してください。")
