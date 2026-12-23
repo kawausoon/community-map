@@ -176,19 +176,19 @@ if st.session_state.active_view == "prescription":
 
     with st.form("prescription_form"):
         st.markdown("#### 1. 気持ちカード（今の気持ちを選ぶ・複数選択可）")
-        sel_feelings = st.multiselect("今の気持ちに近いものを選んでください", FEELING_CARDS)
+        sel_feelings = st.multiselect("今はどんな気持ち？", FEELING_CARDS)
 
         st.markdown("#### 2. 困りごとカード（自分の状況を選ぶ・複数選択可）")
-        sel_troubles = st.multiselect("あてはまる状況を選んでください", TROUBLE_CARDS)
+        sel_troubles = st.multiselect("今はどんな状況？", TROUBLE_CARDS)
 
         st.markdown("#### 3. 行動カード（どんなことをしてみたいか選ぶ・複数選択可）")
-        sel_actions = st.multiselect("やってみたいことを選んでください", ACTION_CARDS)
+        sel_actions = st.multiselect("何をしてみたい？", ACTION_CARDS)
 
-        st.markdown("#### 4. 居場所カード（最後に該当する場所を1枚選ぶ）")
-        sel_place = st.selectbox("気になる・行ってみたい場所を1つ選んでください", PLACE_CARDS)
+        st.markdown("#### 4. 居場所カード（該当する場所を一つ選ぶ）")
+        sel_place = st.selectbox("どこに行ってみたい？", PLACE_CARDS)
 
         st.markdown("#### 5. つながりカード（参加後に目指す状態を選ぶ・複数選択可）")
-        sel_connections = st.multiselect("参加したあと、どうなれたら嬉しいですか？", CONNECTION_CARDS)
+        sel_connections = st.multiselect("参加したあと、どうなれたら嬉しい？", CONNECTION_CARDS)
 
         submitted_rx = st.form_submit_button("📋 処方箋をつくる", type="primary", use_container_width=True)
 
