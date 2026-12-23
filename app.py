@@ -21,20 +21,25 @@ st.markdown("""
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
 
-    /* つながり処方箋ボタン（ベージュ・約2倍の太さ） */
+        /* つながり処方箋ボタン（ベージュ・さらに太め） */
     .st-key-rx_entry_btn button {
-        min-height: 4.8rem !important;
-        font-size: 1.1rem !important;
+        min-height: 6.5rem !important;
+        font-size: 1.2rem !important;
         font-weight: bold !important;
         background-color: #FDF4DC !important;
         border: 2px solid #E2CFA0 !important;
         color: #4A3B22 !important;
+    }
+    .st-key-rx_entry_btn button p {
+        font-size: 1.2rem !important;
+        font-weight: bold !important;
     }
     .st-key-rx_entry_btn button:hover {
         background-color: #F7E8C1 !important;
         border-color: #D4BC82 !important;
         color: #3A2D18 !important;
     }
+
 
     /* イベントを調べるボタン（水色） */
     .st-key-nav_map_btn button {
