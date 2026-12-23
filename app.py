@@ -466,7 +466,7 @@ if st.session_state.active_view == "main":
         st.session_state.active_view = "chat"
         st.rerun()
     st.markdown(
-        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>地域のちょっとした相談やつぶやきを見て、チャットで話せます。</p>",
+        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>地域の小さな相談やつぶやきを見て、チャットで話せます。</p>",
         unsafe_allow_html=True,
     )
 
