@@ -291,60 +291,54 @@ if st.session_state.active_view != "main":
         st.rerun()
 
 # ==========================================
-# 画面0：トップページ（ヘッダー ＋ 中央3ボタン）
+# 画面0：トップページ（タイトル ＋ 5つのボタン）
 # ==========================================
 if st.session_state.active_view == "main":
-    # 上段：タイトル
     st.title("🏘️ みんなの地域ひろば")
     st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
 
-    # 中段：ログイン / マイページ
+    # 1. ログイン / マイページ
     if current_user:
         if st.button("👤 マイページ", use_container_width=True):
             st.session_state.active_view = "mypage"
             st.rerun()
     else:
-        if st.button("👤 ログイン", type="primary", use_container_width=True):
+        if st.button("🔑 ログイン", type="primary", use_container_width=True):
             st.session_state.active_view = "mypage"
             st.rerun()
 
-    # 下段：つながり処方箋（ベージュ・約2倍の太さ）
+    # 2. つながり処方箋（ベージュ・約2倍の太さ）
     if st.button("💊 つながり処方箋 -今のあなたは？-", use_container_width=True, key="rx_entry_btn"):
         st.session_state.active_view = "prescription"
         st.rerun()
 
-    st.divider()
-    st.markdown("<br>", unsafe_allow_html=True)
+    # 3. イベントを調べる（水色）
+    if st.button("🗺️ イベントを調べる", use_container_width=True, key="nav_map_btn"):
+        st.session_state.active_view = "map"
+        st.rerun()
+    st.markdown(
+        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>地図や一覧から地域のイベント・居場所を探せます。</p>",
+        unsafe_allow_html=True,
+    )
 
-    # 中央に3つのメニューボタン（色分け ＋ 下に1文の説明）
-    col_m1, col_m2, col_m3 = st.columns(3)
+    # 4. 悩み・相談（ミントグリーン）
+    if st.button("💬 悩み・相談", use_container_width=True, key="nav_chat_btn"):
+        st.session_state.active_view = "chat"
+        st.rerun()
+    st.markdown(
+        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>地域のちょっとした相談やつぶやきを見て、応援・返信できます。</p>",
+        unsafe_allow_html=True,
+    )
 
-    with col_m1:
-        if st.button("🗺️ イベントを調べる", use_container_width=True, key="nav_map_btn"):
-            st.session_state.active_view = "map"
-            st.rerun()
-        st.markdown(
-            "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: 4px;'>地図や一覧から地域のイベント・居場所を探せます。</p>",
-            unsafe_allow_html=True,
-        )
+    # 5. 投稿（ピーチ）
+    if st.button("✍️ 投稿", use_container_width=True, key="nav_post_btn"):
+        st.session_state.active_view = "post"
+        st.rerun()
+    st.markdown(
+        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>新しい悩み・相談の投稿や、地域イベントの登録ができます。</p>",
+        unsafe_allow_html=True,
+    )
 
-    with col_m2:
-        if st.button("💬 悩み・相談", use_container_width=True, key="nav_chat_btn"):
-            st.session_state.active_view = "chat"
-            st.rerun()
-        st.markdown(
-            "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: 4px;'>地域のちょっとした相談やつぶやきを見て、応援・返信できます。</p>",
-            unsafe_allow_html=True,
-        )
-
-    with col_m3:
-        if st.button("✍️ 投稿", use_container_width=True, key="nav_post_btn"):
-            st.session_state.active_view = "post"
-            st.rerun()
-        st.markdown(
-            "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: 4px;'>新しい悩み・相談の投稿や、地域イベントの登録ができます。</p>",
-            unsafe_allow_html=True,
-        )
 
 # ==========================================
 # 画面A-1：つながり処方箋（診断フォーム）
