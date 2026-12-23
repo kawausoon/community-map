@@ -245,19 +245,19 @@ elif st.session_state.active_view == "prescription_loading":
     status_text = st.empty()
 
     status_text.markdown("<p style='text-align: center; font-size: 1.1rem;'>🔍 選んだ気持ちと状況をチェック中...！</p>", unsafe_allow_html=True)
-    time.sleep(0.6)
+    time.sleep(0.8)
     progress_bar.progress(35)
 
     status_text.markdown("<p style='text-align: center; font-size: 1.1rem;'>🗺️ 地域のイベント・居場所からぴったりの候補を探しています...！</p>", unsafe_allow_html=True)
-    time.sleep(0.7)
+    time.sleep(0.8)
     progress_bar.progress(75)
 
     status_text.markdown("<p style='text-align: center; font-size: 1.1rem;'>🎁 もうすぐ完成！処方箋を仕上げています...！</p>", unsafe_allow_html=True)
-    time.sleep(0.5)
+    time.sleep(0.8)
     progress_bar.progress(100)
 
     status_text.markdown("<p style='text-align: center; font-size: 1.2rem; font-weight: bold;'>🎉 できました！！</p>", unsafe_allow_html=True)
-    time.sleep(0.4)
+    time.sleep(0.8)
 
     st.session_state.active_view = "prescription_result"
     st.rerun()
