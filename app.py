@@ -13,7 +13,7 @@ from supabase import create_client, Client
 # ページ設定
 st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
-# CSS（メニュー非表示・ボタン色・右下固定ホームボタン・LINE風チャット吹き出し）
+# CSS（メニュー非表示・ボタン色・右下固定ホームボタン・右上固定ハンバーガー・LINE風チャット吹き出し）
 st.markdown("""
     <style>
     header[data-testid="stHeader"] {display: none;}
@@ -78,31 +78,54 @@ st.markdown("""
         border-color: #EEA386 !important;
     }
 
-    /* 右下固定の正方形ホームボタン */
+    /* 右下固定の正方形ホームボタン（バッジの上・2行表示） */
     .st-key-floating_home_btn {
         position: fixed !important;
-        bottom: 20px !important;
-        right: 20px !important;
+        bottom: 88px !important;
+        right: 16px !important;
         z-index: 9999 !important;
         width: auto !important;
     }
     .st-key-floating_home_btn button {
-        width: 56px !important;
-        height: 56px !important;
-        min-height: 56px !important;
-        padding: 0 !important;
+        width: 64px !important;
+        height: 64px !important;
+        min-height: 64px !important;
+        padding: 4px 2px !important;
         border-radius: 14px !important;
         background-color: #FFFFFF !important;
         border: 2px solid #D0D7DE !important;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16) !important;
-        font-size: 1.4rem !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
     }
+    .st-key-floating_home_btn button p {
+        white-space: pre-line !important;
+        line-height: 1.2 !important;
+        font-size: 0.72rem !important;
+        font-weight: bold !important;
+        color: #333333 !important;
+        margin: 0 !important;
+    }
     .st-key-floating_home_btn button:hover {
         background-color: #F3F4F6 !important;
         border-color: #9CA3AF !important;
+    }
+
+    /* 右上固定のハンバーガーメニュー */
+    .st-key-top_hamburger_wrap {
+        position: fixed !important;
+        top: 14px !important;
+        right: 16px !important;
+        z-index: 9998 !important;
+        width: auto !important;
+    }
+    .st-key-top_hamburger_wrap button {
+        background-color: #FFFFFF !important;
+        border: 1px solid #D0D7DE !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10) !important;
+        padding: 0.35rem 0.65rem !important;
     }
 
     /* LINE風チャット吹き出し */
@@ -360,26 +383,25 @@ if "selected_post_id" not in st.session_state:
 # ==========================================
 # 常時表示：右下の正方形トップページへ戻るボタン
 # ==========================================
-if st.button("🏠", key="floating_home_btn", help="トップページに戻る"):
+if st.button("🏠\nトップへ", key="floating_home_btn", help="トップページに戻る"):
     st.session_state.active_view = "main"
     st.rerun()
 
 # ==========================================
-# トップページ以外：左上に「← 戻る」 ＆ 右上にハンバーガーメニュー（☰）
+# トップページ以外：左上に「← 戻る」 ＆ 右上に固定ハンバーガーメニュー（☰）
 # ==========================================
 if st.session_state.active_view != "main":
-    col_top_l, col_top_r = st.columns([4, 1], vertical_alignment="center")
-    with col_top_l:
-        if st.session_state.active_view == "chat_detail":
-            if st.button("← 相談一覧へ", key="back_to_chat_list"):
-                st.session_state.active_view = "chat"
-                st.rerun()
-        else:
-            if st.button("← 戻る", key="back_to_main_small"):
-                st.session_state.active_view = "main"
-                st.rerun()
-    with col_top_r:
-        with st.popover("☰", use_container_width=True):
+    if st.session_state.active_view == "chat_detail":
+        if st.button("← 相談一覧へ", key="back_to_chat_list"):
+            st.session_state.active_view = "chat"
+            st.rerun()
+    else:
+        if st.button("← 戻る", key="back_to_main_small"):
+            st.session_state.active_view = "main"
+            st.rerun()
+
+    with st.container(key="top_hamburger_wrap"):
+        with st.popover("☰"):
             st.markdown("**メニュー**")
             if st.button("🏠 トップページ", use_container_width=True, key="menu_home"):
                 st.session_state.active_view = "main"
