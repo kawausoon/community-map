@@ -10,7 +10,7 @@ from supabase import create_client, Client
 # ページ設定
 st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
-# 右上のStreamlitメニュー非表示 ＆ つながり処方箋ボタンの太さ調整
+# 右上のStreamlitメニュー非表示 ＆ つながり処方箋ボタンのデザイン調整（ベージュ・約2倍の太さ）
 st.markdown("""
     <style>
     header[data-testid="stHeader"] {display: none;}
@@ -21,6 +21,14 @@ st.markdown("""
         min-height: 4.8rem !important;
         font-size: 1.1rem !important;
         font-weight: bold !important;
+        background-color: #FDF4DC !important;
+        border: 2px solid #E2CFA0 !important;
+        color: #4A3B22 !important;
+    }
+    .st-key-rx_entry_btn button:hover {
+        background-color: #F7E8C1 !important;
+        border-color: #D4BC82 !important;
+        color: #3A2D18 !important;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -172,7 +180,7 @@ else:
                 st.session_state.active_view = "mypage"
                 st.rerun()
 
-    # 下段：つながり処方箋（約2倍の太さ）
+    # 下段：つながり処方箋（ベージュ・約2倍の太さ）
     if st.button("💊 つながり処方箋 -今のあなたは？-", use_container_width=True, key="rx_entry_btn"):
         st.session_state.active_view = "prescription"
         st.rerun()
@@ -180,27 +188,27 @@ else:
     st.divider()
 
 # ==========================================
-# 画面A-1：つながり処方箋（診断フォーム）
+# 画面A-1：つながり処方箋（診断フォーム・タップ選択式でキーボードが開かない）
 # ==========================================
 if st.session_state.active_view == "prescription":
     st.subheader("💊 つながり処方箋 -今のあなたは？-")
-    st.write("今の気持ちや状況に当てはまるカードを選ぶと、あなたに合った地域の居場所やイベントを提案します。")
+    st.write("今の気持ちや状況に当てはまるカードをタップして選ぶと、あなたに合った地域の居場所やイベントを提案します。")
 
     with st.form("prescription_form"):
         st.markdown("#### 1. 気持ちカード（今の気持ちを選ぶ・複数選択可）")
-        sel_feelings = st.multiselect("今はどんな気持ち？", FEELING_CARDS, placeholder="選択してください")
+        sel_feelings = st.pills("今はどんな気持ち？", FEELING_CARDS, selection_mode="multi")
 
         st.markdown("#### 2. 困りごとカード（自分の状況を選ぶ・複数選択可）")
-        sel_troubles = st.multiselect("今はどんな状況？", TROUBLE_CARDS, placeholder="選択してください")
+        sel_troubles = st.pills("今はどんな状況？", TROUBLE_CARDS, selection_mode="multi")
 
         st.markdown("#### 3. 行動カード（どんなことをしてみたいか選ぶ・複数選択可）")
-        sel_actions = st.multiselect("何をしてみたい？", ACTION_CARDS, placeholder="選択してください")
+        sel_actions = st.pills("何をしてみたい？", ACTION_CARDS, selection_mode="multi")
 
         st.markdown("#### 4. 居場所カード（該当する場所を一つ選ぶ）")
-        sel_place = st.selectbox("どこに行ってみたい？", PLACE_CARDS, index=None, placeholder="選択してください")
+        sel_place = st.pills("どこに行ってみたい？", PLACE_CARDS, selection_mode="single")
 
         st.markdown("#### 5. つながりカード（参加後に目指す状態を選ぶ・複数選択可）")
-        sel_connections = st.multiselect("参加したあと、どうなれたら嬉しい？", CONNECTION_CARDS, placeholder="選択してください")
+        sel_connections = st.pills("参加したあと、どうなれたら嬉しい？", CONNECTION_CARDS, selection_mode="multi")
 
         submitted_rx = st.form_submit_button("📋 処方箋をつくる", type="primary", use_container_width=True)
 
@@ -208,13 +216,13 @@ if st.session_state.active_view == "prescription":
         if not sel_place:
             st.warning("「4. 居場所カード」を1つ選択してください。")
         else:
-            st.session_state.last_feelings = sel_feelings
+            st.session_state.last_feelings = sel_feelings or []
             st.session_state.rx_result = {
-                "feelings": sel_feelings,
-                "troubles": sel_troubles,
-                "actions": sel_actions,
+                "feelings": sel_feelings or [],
+                "troubles": sel_troubles or [],
+                "actions": sel_actions or [],
                 "place": sel_place,
-                "connections": sel_connections,
+                "connections": sel_connections or [],
             }
             st.session_state.active_view = "prescription_loading"
             st.rerun()
@@ -402,7 +410,7 @@ elif st.session_state.active_view == "mypage":
             with st.form("manual_log_form", clear_on_submit=True):
                 m_title = st.text_input("イベント名・行った場所", placeholder="例：駅前の地域交流カフェ")
                 m_date = st.date_input("参加日", value=datetime.date.today())
-                m_feelings = st.multiselect("参加したときの気持ち（任意）", FEELING_CARDS, default=st.session_state.last_feelings)
+                m_feelings = st.pills("参加したときの気持ち（任意）", FEELING_CARDS, selection_mode="multi", default=st.session_state.last_feelings)
                 m_imp = st.text_area("感想・メモ", placeholder="例：お茶を飲みながら近所の方とお話できました。")
                 m_photo = st.file_uploader("写真（任意）", type=["png", "jpg", "jpeg"])
                 if st.form_submit_button("手帳に記録する", type="primary"):
@@ -416,7 +424,7 @@ elif st.session_state.active_view == "mypage":
                             "joined_date": str(m_date),
                             "impression": m_imp.strip(),
                             "photo_base64": photo_b64,
-                            "feeling_cards": m_feelings,
+                            "feeling_cards": m_feelings or [],
                         }).execute()
                         st.success("つながり手帳に記録しました！")
                         st.rerun()
