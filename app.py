@@ -156,9 +156,10 @@ def render_target_tags(tags: list):
         ("行動", [t for t in ACTION_CARDS if t in tag_set]),
         ("つながり", [t for t in CONNECTION_CARDS if t in tag_set]),
     ]
-    lines = [f"・**{label}：** {' / '.join(items)}" for label, items in groups if items]
+    lines = [f"- **{label}：** {' / '.join(items)}" for label, items in groups if items]
     if lines:
         st.markdown("💡 **こんな人におすすめ**\n" + "\n".join(lines))
+
 
 # ==========================================
 # セッション管理（リロードしてもログインを維持）
