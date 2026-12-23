@@ -1021,7 +1021,7 @@ elif st.session_state.active_view == "chat":
                     supabase.table("posts").update({"empathy": new_count}).eq("id", p["id"]).execute()
                     st.rerun()
             with c3:
-                if st.button("🚩", key=f"rep_{p['id']}", help="通報して非表示にする", use_container_width=True):
+                if st.button("🚩 通報", key=f"rep_{p['id']}", help="通報して非表示にする", use_container_width=True):
                     supabase.table("posts").update({"is_hidden": True}, returning="minimal").eq("id", p["id"]).execute()
                     st.toast("投稿を非表示にし、管理者に報告しました。")
                     st.rerun()
