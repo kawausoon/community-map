@@ -20,6 +20,11 @@ st.markdown("""
     .stAppDeployButton {display: none;}
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
+        /* 画面上部の大きな空白を詰める */
+    .block-container, .stMainBlockContainer {
+        padding-top: 1.2rem !important;
+    }
+
 
     /* つながり処方箋ボタン（ベージュ・大きめ・文字は普通の太さ） */
     .st-key-rx_entry_btn button {
