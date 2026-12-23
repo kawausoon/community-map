@@ -1,4 +1,5 @@
 import re
+import html
 import time
 import uuid
 import base64
@@ -12,7 +13,7 @@ from supabase import create_client, Client
 # ページ設定
 st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
-# 右上のStreamlitメニュー非表示 ＆ 各ボタンのデザイン調整
+# CSS（メニュー非表示・ボタン色・右下固定ホームボタン・LINE風チャット吹き出し）
 st.markdown("""
     <style>
     header[data-testid="stHeader"] {display: none;}
@@ -75,6 +76,78 @@ st.markdown("""
     .st-key-nav_post_btn button:hover {
         background-color: #FADBD0 !important;
         border-color: #EEA386 !important;
+    }
+
+    /* 右下固定の正方形ホームボタン */
+    .st-key-floating_home_btn {
+        position: fixed !important;
+        bottom: 20px !important;
+        right: 20px !important;
+        z-index: 9999 !important;
+        width: auto !important;
+    }
+    .st-key-floating_home_btn button {
+        width: 56px !important;
+        height: 56px !important;
+        min-height: 56px !important;
+        padding: 0 !important;
+        border-radius: 14px !important;
+        background-color: #FFFFFF !important;
+        border: 2px solid #D0D7DE !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16) !important;
+        font-size: 1.4rem !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    .st-key-floating_home_btn button:hover {
+        background-color: #F3F4F6 !important;
+        border-color: #9CA3AF !important;
+    }
+
+    /* LINE風チャット吹き出し */
+    .chat-wrap {
+        background-color: #E8EEF5;
+        border-radius: 14px;
+        padding: 14px 12px;
+        margin-bottom: 12px;
+    }
+    .chat-row-other {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        margin-bottom: 10px;
+    }
+    .chat-row-me {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        margin-bottom: 10px;
+    }
+    .chat-name {
+        font-size: 0.78rem;
+        color: #555;
+        margin: 0 6px 3px 6px;
+    }
+    .chat-bubble-other {
+        background-color: #FFFFFF;
+        color: #222;
+        padding: 9px 13px;
+        border-radius: 16px 16px 16px 4px;
+        max-width: 82%;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+        word-break: break-word;
+        line-height: 1.45;
+    }
+    .chat-bubble-me {
+        background-color: #B7F0B1;
+        color: #1A2E1A;
+        padding: 9px 13px;
+        border-radius: 16px 16px 4px 16px;
+        max-width: 82%;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+        word-break: break-word;
+        line-height: 1.45;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -272,7 +345,7 @@ def clear_login_session():
     for k in ["access_token", "refresh_token", "user"]:
         st.session_state.pop(k, None)
 
-# 画面遷移状態の管理（main / mypage / prescription / prescription_loading / prescription_result / map / chat / post）
+# 画面遷移状態の管理
 if "active_view" not in st.session_state:
     st.session_state.active_view = "main"
 if "last_feelings" not in st.session_state:
@@ -281,14 +354,51 @@ if "rx_result" not in st.session_state:
     st.session_state.rx_result = None
 if "focused_event_id" not in st.session_state:
     st.session_state.focused_event_id = None
+if "selected_post_id" not in st.session_state:
+    st.session_state.selected_post_id = None
 
 # ==========================================
-# トップページ以外はヘッダーを隠して左上に「← 戻る」ボタンを表示
+# 常時表示：右下の正方形トップページへ戻るボタン
+# ==========================================
+if st.button("🏠", key="floating_home_btn", help="トップページに戻る"):
+    st.session_state.active_view = "main"
+    st.rerun()
+
+# ==========================================
+# トップページ以外：左上に「← 戻る」 ＆ 右上にハンバーガーメニュー（☰）
 # ==========================================
 if st.session_state.active_view != "main":
-    if st.button("← 戻る", key="back_to_main_small"):
-        st.session_state.active_view = "main"
-        st.rerun()
+    col_top_l, col_top_r = st.columns([4, 1], vertical_alignment="center")
+    with col_top_l:
+        if st.session_state.active_view == "chat_detail":
+            if st.button("← 相談一覧へ", key="back_to_chat_list"):
+                st.session_state.active_view = "chat"
+                st.rerun()
+        else:
+            if st.button("← 戻る", key="back_to_main_small"):
+                st.session_state.active_view = "main"
+                st.rerun()
+    with col_top_r:
+        with st.popover("☰", use_container_width=True):
+            st.markdown("**メニュー**")
+            if st.button("🏠 トップページ", use_container_width=True, key="menu_home"):
+                st.session_state.active_view = "main"
+                st.rerun()
+            if st.button("👤 マイページ" if current_user else "👤 ログイン", use_container_width=True, key="menu_mypage"):
+                st.session_state.active_view = "mypage"
+                st.rerun()
+            if st.button("💊 つながり処方箋", use_container_width=True, key="menu_rx"):
+                st.session_state.active_view = "prescription"
+                st.rerun()
+            if st.button("🗺️ イベントを調べる", use_container_width=True, key="menu_map"):
+                st.session_state.active_view = "map"
+                st.rerun()
+            if st.button("💬 悩み・相談", use_container_width=True, key="menu_chat"):
+                st.session_state.active_view = "chat"
+                st.rerun()
+            if st.button("✍️ 投稿", use_container_width=True, key="menu_post"):
+                st.session_state.active_view = "post"
+                st.rerun()
 
 # ==========================================
 # 画面0：トップページ（タイトル ＋ 5つのボタン）
@@ -303,7 +413,7 @@ if st.session_state.active_view == "main":
             st.session_state.active_view = "mypage"
             st.rerun()
     else:
-        if st.button("🔑 ログイン", type="primary", use_container_width=True):
+        if st.button("👤 ログイン", type="primary", use_container_width=True):
             st.session_state.active_view = "mypage"
             st.rerun()
 
@@ -311,6 +421,10 @@ if st.session_state.active_view == "main":
     if st.button("💊 つながり処方箋 -今のあなたは？-", use_container_width=True, key="rx_entry_btn"):
         st.session_state.active_view = "prescription"
         st.rerun()
+    st.markdown(
+        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>今のあなたにあったイベントを診断します！</p>",
+        unsafe_allow_html=True,
+    )
 
     # 3. イベントを調べる（水色）
     if st.button("🗺️ イベントを調べる", use_container_width=True, key="nav_map_btn"):
@@ -326,7 +440,7 @@ if st.session_state.active_view == "main":
         st.session_state.active_view = "chat"
         st.rerun()
     st.markdown(
-        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>地域のちょっとした相談やつぶやきを見て、応援・返信できます。</p>",
+        "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>地域のちょっとした相談やつぶやきを見て、チャットでやり取りできます。</p>",
         unsafe_allow_html=True,
     )
 
@@ -338,7 +452,6 @@ if st.session_state.active_view == "main":
         "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: -6px; margin-bottom: 12px;'>新しい悩み・相談の投稿や、地域イベントの登録ができます。</p>",
         unsafe_allow_html=True,
     )
-
 
 # ==========================================
 # 画面A-1：つながり処方箋（診断フォーム）
@@ -727,7 +840,6 @@ elif st.session_state.active_view == "map":
         query = query.eq("category", selected_cat)
     events = query.execute().data
 
-    # 最寄り駅・フォーカス中イベントの判定
     meta = (current_user.user_metadata or {}) if current_user else {}
     st_lat = meta.get("station_lat")
     st_lon = meta.get("station_lon")
@@ -829,84 +941,142 @@ elif st.session_state.active_view == "map":
                     st.link_button("🗺️ Googleマップで見る", gmap_url, use_container_width=True)
 
 # ==========================================
-# 画面D：悩み・相談
+# 画面D-1：悩み・相談（一覧画面）
 # ==========================================
 elif st.session_state.active_view == "chat":
     st.subheader("💬 悩み・相談")
 
-    col_f1, col_f2 = st.columns([3, 1])
+    col_f1, col_f2 = st.columns([3, 1], vertical_alignment="bottom")
     with col_f1:
-        area_filter = st.selectbox(
-            "エリアで絞り込む",
-            ["すべてのエリア", "中央エリア", "北エリア", "南エリア", "東エリア", "西エリア"],
-        )
+        area_keyword = st.text_input("場所・エリアで絞り込む", placeholder="例：三軒茶屋、駅前、公園")
     with col_f2:
-        st.write("")
         if st.button("🔄 更新", use_container_width=True):
             st.rerun()
 
-    post_query = (
+    posts = (
         supabase.table("posts")
         .select("*")
         .eq("is_hidden", False)
         .order("id", desc=True)
+        .execute()
+        .data
     )
-    if area_filter != "すべてのエリア":
-        post_query = post_query.eq("area", area_filter)
-    posts = post_query.execute().data
+
+    if area_keyword.strip():
+        kw = area_keyword.strip().lower()
+        posts = [
+            p for p in posts
+            if kw in (p.get("area") or "").lower() or kw in (p.get("body") or "").lower()
+        ]
 
     if not posts:
         st.write("該当する相談はまだありません。")
 
     for p in posts:
+        reply_rows = (
+            supabase.table("replies")
+            .select("id")
+            .eq("post_id", p["id"])
+            .execute()
+            .data
+        )
+        reply_count = len(reply_rows)
+
         with st.container(border=True):
-            st.markdown(f"`{p.get('tag', '相談')}` **{p.get('nickname', '匿名')}** さん（{p.get('area', '地域')}）")
+            place_label = p.get("area") or "場所未設定"
+            st.markdown(f"`{p.get('tag', '相談')}` **{p.get('nickname', '匿名')}** さん（📍 {place_label}）")
             st.write(p["body"])
 
-            c1, c2 = st.columns([2, 1])
+            c1, c2, c3 = st.columns([2, 2, 1])
             with c1:
-                if st.button(f"❤️ わかる・応援 ({p.get('empathy', 0)})", key=f"emp_{p['id']}"):
+                if st.button(f"💬 チャットを開く ({reply_count})", key=f"open_chat_{p['id']}", type="primary", use_container_width=True):
+                    st.session_state.selected_post_id = p["id"]
+                    st.session_state.active_view = "chat_detail"
+                    st.rerun()
+            with c2:
+                if st.button(f"❤️ 応援 ({p.get('empathy', 0)})", key=f"emp_{p['id']}", use_container_width=True):
                     new_count = (p.get("empathy") or 0) + 1
                     supabase.table("posts").update({"empathy": new_count}).eq("id", p["id"]).execute()
                     st.rerun()
-            with c2:
-                if st.button("🚩 通報", key=f"rep_{p['id']}"):
+            with c3:
+                if st.button("🚩", key=f"rep_{p['id']}", help="通報して非表示にする", use_container_width=True):
                     supabase.table("posts").update({"is_hidden": True}, returning="minimal").eq("id", p["id"]).execute()
                     st.toast("投稿を非表示にし、管理者に報告しました。")
                     st.rerun()
 
-            replies = (
-                supabase.table("replies")
-                .select("*")
-                .eq("post_id", p["id"])
-                .order("id", desc=False)
-                .execute()
-                .data
-            )
-            if replies:
-                for r in replies:
-                    st.info(f"↳ **{r.get('nickname', '匿名')}**：{r['body']}")
+# ==========================================
+# 画面D-2：悩み・相談（LINE風チャット画面）
+# ==========================================
+elif st.session_state.active_view == "chat_detail":
+    post_id = st.session_state.selected_post_id
+    post_rows = supabase.table("posts").select("*").eq("id", post_id).execute().data if post_id else []
+    if not post_rows:
+        st.warning("相談が見つかりませんでした。")
+        if st.button("相談一覧に戻る"):
+            st.session_state.active_view = "chat"
+            st.rerun()
+    else:
+        p = post_rows[0]
+        place_label = p.get("area") or "場所未設定"
+        st.subheader("💬 相談チャット")
 
-            with st.expander("💬 返信を書く"):
-                if not current_user:
-                    st.warning("返信を書くにはログインが必要です。")
-                    if st.button("👤 ログイン画面を開く", key=f"login_for_reply_{p['id']}"):
-                        st.session_state.active_view = "mypage"
-                        st.rerun()
+        # 元の相談内容カード
+        with st.container(border=True):
+            st.markdown(f"`{p.get('tag', '相談')}` **{p.get('nickname', '匿名')}** さん（📍 {place_label}）")
+            st.write(p["body"])
+
+        # 返信をLINE風の吹き出しで表示
+        replies = (
+            supabase.table("replies")
+            .select("*")
+            .eq("post_id", p["id"])
+            .order("id", desc=False)
+            .execute()
+            .data
+        )
+
+        if not replies:
+            st.info("まだメッセージはありません。最初のやさしい返信を送ってみましょう！")
+        else:
+            bubbles_html = ['<div class="chat-wrap">']
+            for r in replies:
+                is_me = current_user is not None and r.get("user_id") == current_user.id
+                safe_name = html.escape(r.get("nickname") or "匿名")
+                safe_body = html.escape(r.get("body") or "").replace("\n", "<br>")
+                if is_me:
+                    bubbles_html.append(
+                        f'<div class="chat-row-me">'
+                        f'<div class="chat-name">{safe_name}</div>'
+                        f'<div class="chat-bubble-me">{safe_body}</div>'
+                        f'</div>'
+                    )
                 else:
-                    default_r_name = (current_user.user_metadata or {}).get("nickname", "住民さん")
-                    with st.form(key=f"reply_form_{p['id']}", clear_on_submit=True):
-                        r_name = st.text_input("お名前", value=default_r_name)
-                        r_body = st.text_input("やさしい返信メッセージ")
-                        if st.form_submit_button("返信を送信"):
-                            if r_body.strip():
-                                supabase.table("replies").insert({
-                                    "post_id": p["id"],
-                                    "user_id": current_user.id,
-                                    "nickname": r_name.strip() or default_r_name,
-                                    "body": r_body.strip(),
-                                }).execute()
-                                st.rerun()
+                    bubbles_html.append(
+                        f'<div class="chat-row-other">'
+                        f'<div class="chat-name">{safe_name}</div>'
+                        f'<div class="chat-bubble-other">{safe_body}</div>'
+                        f'</div>'
+                    )
+            bubbles_html.append("</div>")
+            st.markdown("".join(bubbles_html), unsafe_allow_html=True)
+
+        # メッセージ送信欄
+        if not current_user:
+            st.warning("チャットに返信するにはログインが必要です。")
+            if st.button("👤 ログイン画面を開く", type="primary"):
+                st.session_state.active_view = "mypage"
+                st.rerun()
+        else:
+            default_r_name = (current_user.user_metadata or {}).get("nickname", "住民さん")
+            chat_msg = st.chat_input("やさしいメッセージを入力...")
+            if chat_msg and chat_msg.strip():
+                supabase.table("replies").insert({
+                    "post_id": p["id"],
+                    "user_id": current_user.id,
+                    "nickname": default_r_name,
+                    "body": chat_msg.strip(),
+                }).execute()
+                st.rerun()
 
 # ==========================================
 # 画面E：投稿
@@ -922,12 +1092,17 @@ elif st.session_state.active_view == "post":
     else:
         meta = current_user.user_metadata or {}
         default_nick = meta.get("nickname", "住民さん")
+        default_station = meta.get("station_name", "")
         post_type = st.radio("投稿の種類を選んでください", ["💬 悩み・相談を投稿する", "📍 地図にイベントを登録する"], horizontal=True)
 
         if post_type == "💬 悩み・相談を投稿する":
             with st.form("new_post_form", clear_on_submit=True):
                 tag = st.selectbox("種類", ["教えてほしい", "ちょっと聞いて", "おすそわけ・募集", "地域のよいこと"])
-                area = st.selectbox("エリア", ["中央エリア", "北エリア", "南エリア", "東エリア", "西エリア"])
+                area = st.text_input(
+                    "場所・エリア（自由に入力できます）",
+                    value=default_station,
+                    placeholder="例：三軒茶屋駅周辺、世田谷公園の近く",
+                )
                 nickname = st.text_input("ニックネーム", value=default_nick)
                 body = st.text_area("内容", placeholder="例：駅前のスーパー、今日は何時まで開いていますか？")
 
@@ -936,7 +1111,7 @@ elif st.session_state.active_view == "post":
                         supabase.table("posts").insert({
                             "user_id": current_user.id,
                             "tag": tag,
-                            "area": area,
+                            "area": area.strip() or "地域",
                             "nickname": nickname.strip() or default_nick,
                             "body": body.strip(),
                             "empathy": 0,
