@@ -12,13 +12,15 @@ from supabase import create_client, Client
 # ページ設定
 st.set_page_config(page_title="みんなの地域ひろば", page_icon="🏘️", layout="centered")
 
-# 右上のStreamlitメニュー非表示 ＆ つながり処方箋ボタンのデザイン調整（ベージュ・約2倍の太さ）
+# 右上のStreamlitメニュー非表示 ＆ 各ボタンのデザイン調整
 st.markdown("""
     <style>
     header[data-testid="stHeader"] {display: none;}
     .stAppDeployButton {display: none;}
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
+
+    /* つながり処方箋ボタン（ベージュ・約2倍の太さ） */
     .st-key-rx_entry_btn button {
         min-height: 4.8rem !important;
         font-size: 1.1rem !important;
@@ -31,6 +33,48 @@ st.markdown("""
         background-color: #F7E8C1 !important;
         border-color: #D4BC82 !important;
         color: #3A2D18 !important;
+    }
+
+    /* イベントを調べるボタン（水色） */
+    .st-key-nav_map_btn button {
+        min-height: 3.6rem !important;
+        font-size: 1.0rem !important;
+        font-weight: bold !important;
+        background-color: #E6F2FF !important;
+        border: 2px solid #A3CEFA !important;
+        color: #1A4971 !important;
+    }
+    .st-key-nav_map_btn button:hover {
+        background-color: #D0E7FF !important;
+        border-color: #7BB7F7 !important;
+    }
+
+    /* 悩み・相談ボタン（ミントグリーン） */
+    .st-key-nav_chat_btn button {
+        min-height: 3.6rem !important;
+        font-size: 1.0rem !important;
+        font-weight: bold !important;
+        background-color: #E8F7EE !important;
+        border: 2px solid #A3DEC0 !important;
+        color: #1E563B !important;
+    }
+    .st-key-nav_chat_btn button:hover {
+        background-color: #D3F0DF !important;
+        border-color: #7CCEA4 !important;
+    }
+
+    /* 投稿ボタン（ピーチ・コーラル） */
+    .st-key-nav_post_btn button {
+        min-height: 3.6rem !important;
+        font-size: 1.0rem !important;
+        font-weight: bold !important;
+        background-color: #FDECE6 !important;
+        border: 2px solid #F5BFA9 !important;
+        color: #6E2C1B !important;
+    }
+    .st-key-nav_post_btn button:hover {
+        background-color: #FADBD0 !important;
+        border-color: #EEA386 !important;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -160,7 +204,6 @@ def render_target_tags(tags: list):
     if lines:
         st.markdown("💡 **こんな人におすすめ**\n" + "\n".join(lines))
 
-
 # ==========================================
 # セッション管理（リロードしてもログインを維持）
 # ==========================================
@@ -229,7 +272,7 @@ def clear_login_session():
     for k in ["access_token", "refresh_token", "user"]:
         st.session_state.pop(k, None)
 
-# 画面遷移状態の管理
+# 画面遷移状態の管理（main / mypage / prescription / prescription_loading / prescription_result / map / chat / post）
 if "active_view" not in st.session_state:
     st.session_state.active_view = "main"
 if "last_feelings" not in st.session_state:
@@ -240,13 +283,17 @@ if "focused_event_id" not in st.session_state:
     st.session_state.focused_event_id = None
 
 # ==========================================
-# ヘッダー表示（メイン画面以外＝マイページ・診断・ローディング・処方箋では非表示にして左上に戻るボタン）
+# トップページ以外はヘッダーを隠して左上に「← 戻る」ボタンを表示
 # ==========================================
 if st.session_state.active_view != "main":
     if st.button("← 戻る", key="back_to_main_small"):
         st.session_state.active_view = "main"
         st.rerun()
-else:
+
+# ==========================================
+# 画面0：トップページ（ヘッダー ＋ 中央3ボタン）
+# ==========================================
+if st.session_state.active_view == "main":
     # 上段：タイトル
     st.title("🏘️ みんなの地域ひろば")
     st.caption("地域のイベント情報・ちょっとした相談・助け合いの場")
@@ -267,11 +314,42 @@ else:
         st.rerun()
 
     st.divider()
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    # 中央に3つのメニューボタン（色分け ＋ 下に1文の説明）
+    col_m1, col_m2, col_m3 = st.columns(3)
+
+    with col_m1:
+        if st.button("🗺️ イベントを調べる", use_container_width=True, key="nav_map_btn"):
+            st.session_state.active_view = "map"
+            st.rerun()
+        st.markdown(
+            "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: 4px;'>地図や一覧から地域のイベント・居場所を探せます。</p>",
+            unsafe_allow_html=True,
+        )
+
+    with col_m2:
+        if st.button("💬 悩み・相談", use_container_width=True, key="nav_chat_btn"):
+            st.session_state.active_view = "chat"
+            st.rerun()
+        st.markdown(
+            "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: 4px;'>地域のちょっとした相談やつぶやきを見て、応援・返信できます。</p>",
+            unsafe_allow_html=True,
+        )
+
+    with col_m3:
+        if st.button("✍️ 投稿", use_container_width=True, key="nav_post_btn"):
+            st.session_state.active_view = "post"
+            st.rerun()
+        st.markdown(
+            "<p style='text-align: center; font-size: 0.85rem; color: #555; margin-top: 4px;'>新しい悩み・相談の投稿や、地域イベントの登録ができます。</p>",
+            unsafe_allow_html=True,
+        )
 
 # ==========================================
-# 画面A-1：つながり処方箋（診断フォーム・タップ選択式でキーボードが開かない）
+# 画面A-1：つながり処方箋（診断フォーム）
 # ==========================================
-if st.session_state.active_view == "prescription":
+elif st.session_state.active_view == "prescription":
     st.subheader("💊 つながり処方箋 -今のあなたは？-")
     st.write("今の気持ちや状況に当てはまるカードをタップして選ぶと、あなたに合った地域の居場所やイベントを提案します。")
 
@@ -344,7 +422,7 @@ elif st.session_state.active_view == "prescription_loading":
     st.rerun()
 
 # ==========================================
-# 画面A-3：つながり処方箋（結果画面・タグ一致度でランキング表示）
+# 画面A-3：つながり処方箋（結果画面）
 # ==========================================
 elif st.session_state.active_view == "prescription_result":
     rx = st.session_state.rx_result
@@ -527,7 +605,7 @@ elif st.session_state.active_view == "mypage":
                             st.session_state["user"] = updated.user
                             if sid and sid in session_store:
                                 session_store[sid]["user"] = updated.user
-                            st.success(f"最寄り駅を「{edited_station.strip()}」に設定しました！地域マップに半径1kmの範囲が表示されます。")
+                            st.success(f"最寄り駅を「{edited_station.strip()}」に設定しました！地図に半径1kmの範囲が表示されます。")
                             st.rerun()
                         else:
                             st.error("駅が見つかりませんでした。「〇〇駅」のように駅名を付けて試してください。")
@@ -642,338 +720,339 @@ elif st.session_state.active_view == "mypage":
                     st.rerun()
 
 # ==========================================
-# 画面C：通常のメイン画面（3つのタブ）
+# 画面C：イベントを調べる（地域マップ・イベント一覧）
 # ==========================================
-else:
-    tab_map, tab_chat, tab_post = st.tabs([
-        "🗺️ 地域マップ",
-        "💬 悩み・相談",
-        "✍️ 投稿する",
-    ])
+elif st.session_state.active_view == "map":
+    st.subheader("🗺️ イベントを調べる")
 
-    # タブ1：地域マップ
-    with tab_map:
-        st.subheader("開催中の地域イベント・居場所")
+    categories = ["すべて", "お買い物・食", "学び・相談", "子育て・交流", "防災・安全"]
+    selected_cat = st.selectbox("カテゴリで絞り込む", categories)
 
-        categories = ["すべて", "お買い物・食", "学び・相談", "子育て・交流", "防災・安全"]
-        selected_cat = st.selectbox("カテゴリで絞り込む", categories)
+    query = supabase.table("events").select("*").order("id", desc=True)
+    if selected_cat != "すべて":
+        query = query.eq("category", selected_cat)
+    events = query.execute().data
 
-        query = supabase.table("events").select("*").order("id", desc=True)
-        if selected_cat != "すべて":
-            query = query.eq("category", selected_cat)
-        events = query.execute().data
+    # 最寄り駅・フォーカス中イベントの判定
+    meta = (current_user.user_metadata or {}) if current_user else {}
+    st_lat = meta.get("station_lat")
+    st_lon = meta.get("station_lon")
+    st_name = meta.get("station_name")
 
-        # 最寄り駅・フォーカス中イベントの判定
-        meta = (current_user.user_metadata or {}) if current_user else {}
-        st_lat = meta.get("station_lat")
-        st_lon = meta.get("station_lon")
-        st_name = meta.get("station_name")
+    focused_ev = next(
+        (ev for ev in events if ev["id"] == st.session_state.focused_event_id and ev.get("lat") and ev.get("lon")),
+        None,
+    )
 
-        focused_ev = next(
-            (ev for ev in events if ev["id"] == st.session_state.focused_event_id and ev.get("lat") and ev.get("lon")),
-            None,
-        )
+    if focused_ev:
+        center_lat, center_lon = float(focused_ev["lat"]), float(focused_ev["lon"])
+        zoom_level = 16
+        col_fc1, col_fc2 = st.columns([3, 1], vertical_alignment="center")
+        with col_fc1:
+            st.info(f"📍 地図上で表示中：**{focused_ev['title']}**")
+        with col_fc2:
+            if st.button("全体表示に戻す", use_container_width=True):
+                st.session_state.focused_event_id = None
+                st.rerun()
+    elif st_lat and st_lon:
+        center_lat, center_lon = float(st_lat), float(st_lon)
+        zoom_level = 14
+        st.caption(f"🚉 最寄り駅「{st_name}」から半径1kmのエリアを表示中（マイページで変更できます）")
+    else:
+        center_lat, center_lon = DEFAULT_LAT, DEFAULT_LON
+        zoom_level = 14
+        if current_user:
+            st.caption("💡 マイページで「最寄り駅」を登録すると、駅を中心に半径1kmの範囲が表示されます。")
 
-        if focused_ev:
-            center_lat, center_lon = float(focused_ev["lat"]), float(focused_ev["lon"])
-            zoom_level = 16
-            col_fc1, col_fc2 = st.columns([3, 1], vertical_alignment="center")
-            with col_fc1:
-                st.info(f"📍 地図上で表示中：**{focused_ev['title']}**")
-            with col_fc2:
-                if st.button("全体表示に戻す", use_container_width=True):
-                    st.session_state.focused_event_id = None
-                    st.rerun()
-        elif st_lat and st_lon:
-            center_lat, center_lon = float(st_lat), float(st_lon)
-            zoom_level = 14
-            st.caption(f"🚉 最寄り駅「{st_name}」から半径1kmのエリアを表示中（マイページで変更できます）")
-        else:
-            center_lat, center_lon = DEFAULT_LAT, DEFAULT_LON
-            zoom_level = 14
-            if current_user:
-                st.caption("💡 マイページで「最寄り駅」を登録すると、駅を中心に半径1kmの範囲が表示されます。")
+    m = folium.Map(location=[center_lat, center_lon], zoom_start=zoom_level)
 
-        m = folium.Map(location=[center_lat, center_lon], zoom_start=zoom_level)
+    if st_lat and st_lon:
+        folium.Circle(
+            location=[float(st_lat), float(st_lon)],
+            radius=STATION_RADIUS_M,
+            color="#3388ff",
+            fill=True,
+            fill_color="#3388ff",
+            fill_opacity=0.1,
+            tooltip=f"{st_name}から半径1km",
+        ).add_to(m)
+        folium.Marker(
+            location=[float(st_lat), float(st_lon)],
+            tooltip=f"最寄り駅：{st_name}",
+            icon=folium.Icon(color="green", icon="home"),
+        ).add_to(m)
 
-        if st_lat and st_lon:
-            folium.Circle(
-                location=[float(st_lat), float(st_lon)],
-                radius=STATION_RADIUS_M,
-                color="#3388ff",
-                fill=True,
-                fill_color="#3388ff",
-                fill_opacity=0.1,
-                tooltip=f"{st_name}から半径1km",
-            ).add_to(m)
-            folium.Marker(
-                location=[float(st_lat), float(st_lon)],
-                tooltip=f"最寄り駅：{st_name}",
-                icon=folium.Icon(color="green", icon="home"),
-            ).add_to(m)
-
-        for ev in events:
-            if ev.get("lat") and ev.get("lon"):
-                gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
-                popup_html = (
-                    f"<b>{ev['title']}</b><br>"
-                    f"{ev.get('date', '')}<br>"
-                    f"{ev.get('desc', '')}<br>"
-                    f"<a href='{gmap_url}' target='_blank'>🗺️ Googleマップで開く</a>"
-                )
-                is_focused = focused_ev is not None and ev["id"] == focused_ev["id"]
-                folium.Marker(
-                    location=[ev["lat"], ev["lon"]],
-                    popup=folium.Popup(popup_html, max_width=250, show=is_focused),
-                    tooltip=ev["title"],
-                    icon=folium.Icon(color="red" if is_focused else "blue", icon="info-sign"),
-                ).add_to(m)
-
-        st_folium(
-            m,
-            height=400,
-            use_container_width=True,
-            returned_objects=[],
-            key=f"main_map_{st.session_state.focused_event_id}",
-        )
-
-        st.divider()
-        st.markdown("### 📋 イベント一覧")
-        if not events:
-            st.write("現在表示できるイベントはありません。")
-        for ev in events:
-            with st.container(border=True):
-                badges = f"`{ev.get('category', '')}`"
-                if ev.get("place_type"):
-                    badges += f" `{ev.get('place_type')}`"
-                st.markdown(f"**{ev['title']}** {badges}")
-                if ev.get("image_url"):
-                    st.image(ev["image_url"], use_container_width=True)
-                st.write(f"🗓️ {ev.get('date', '日時未定')} ｜ 💰 {ev.get('fee') or '現地確認'}")
-                st.write(ev.get("desc", ""))
-                render_target_tags(ev.get("target_tags"))
-                render_apply_method(ev.get("apply_method"))
-
-                if ev.get("lat") and ev.get("lon"):
-                    col_b1, col_b2 = st.columns(2)
-                    with col_b1:
-                        if st.button("📍 地図でピンを見る", key=f"focus_ev_{ev['id']}", use_container_width=True):
-                            st.session_state.focused_event_id = ev["id"]
-                            st.rerun()
-                    with col_b2:
-                        gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
-                        st.link_button("🗺️ Googleマップで見る", gmap_url, use_container_width=True)
-
-    # タブ2：悩み・相談
-    with tab_chat:
-        st.subheader("地域のちょっとした相談・つぶやき")
-
-        col_f1, col_f2 = st.columns([3, 1])
-        with col_f1:
-            area_filter = st.selectbox(
-                "エリアで絞り込む",
-                ["すべてのエリア", "中央エリア", "北エリア", "南エリア", "東エリア", "西エリア"],
+    for ev in events:
+        if ev.get("lat") and ev.get("lon"):
+            gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
+            popup_html = (
+                f"<b>{ev['title']}</b><br>"
+                f"{ev.get('date', '')}<br>"
+                f"{ev.get('desc', '')}<br>"
+                f"<a href='{gmap_url}' target='_blank'>🗺️ Googleマップで開く</a>"
             )
-        with col_f2:
-            st.write("")
-            if st.button("🔄 更新", use_container_width=True):
-                st.rerun()
+            is_focused = focused_ev is not None and ev["id"] == focused_ev["id"]
+            folium.Marker(
+                location=[ev["lat"], ev["lon"]],
+                popup=folium.Popup(popup_html, max_width=250, show=is_focused),
+                tooltip=ev["title"],
+                icon=folium.Icon(color="red" if is_focused else "blue", icon="info-sign"),
+            ).add_to(m)
 
-        post_query = (
-            supabase.table("posts")
-            .select("*")
-            .eq("is_hidden", False)
-            .order("id", desc=True)
+    st_folium(
+        m,
+        height=400,
+        use_container_width=True,
+        returned_objects=[],
+        key=f"main_map_{st.session_state.focused_event_id}",
+    )
+
+    st.divider()
+    st.markdown("### 📋 イベント一覧")
+    if not events:
+        st.write("現在表示できるイベントはありません。")
+    for ev in events:
+        with st.container(border=True):
+            badges = f"`{ev.get('category', '')}`"
+            if ev.get("place_type"):
+                badges += f" `{ev.get('place_type')}`"
+            st.markdown(f"**{ev['title']}** {badges}")
+            if ev.get("image_url"):
+                st.image(ev["image_url"], use_container_width=True)
+            st.write(f"🗓️ {ev.get('date', '日時未定')} ｜ 💰 {ev.get('fee') or '現地確認'}")
+            st.write(ev.get("desc", ""))
+            render_target_tags(ev.get("target_tags"))
+            render_apply_method(ev.get("apply_method"))
+
+            if ev.get("lat") and ev.get("lon"):
+                col_b1, col_b2 = st.columns(2)
+                with col_b1:
+                    if st.button("📍 地図でピンを見る", key=f"focus_ev_{ev['id']}", use_container_width=True):
+                        st.session_state.focused_event_id = ev["id"]
+                        st.rerun()
+                with col_b2:
+                    gmap_url = f"https://www.google.com/maps/search/?api=1&query={ev['lat']},{ev['lon']}"
+                    st.link_button("🗺️ Googleマップで見る", gmap_url, use_container_width=True)
+
+# ==========================================
+# 画面D：悩み・相談
+# ==========================================
+elif st.session_state.active_view == "chat":
+    st.subheader("💬 悩み・相談")
+
+    col_f1, col_f2 = st.columns([3, 1])
+    with col_f1:
+        area_filter = st.selectbox(
+            "エリアで絞り込む",
+            ["すべてのエリア", "中央エリア", "北エリア", "南エリア", "東エリア", "西エリア"],
         )
-        if area_filter != "すべてのエリア":
-            post_query = post_query.eq("area", area_filter)
-        posts = post_query.execute().data
+    with col_f2:
+        st.write("")
+        if st.button("🔄 更新", use_container_width=True):
+            st.rerun()
 
-        if not posts:
-            st.write("該当する相談はまだありません。")
+    post_query = (
+        supabase.table("posts")
+        .select("*")
+        .eq("is_hidden", False)
+        .order("id", desc=True)
+    )
+    if area_filter != "すべてのエリア":
+        post_query = post_query.eq("area", area_filter)
+    posts = post_query.execute().data
 
-        for p in posts:
-            with st.container(border=True):
-                st.markdown(f"`{p.get('tag', '相談')}` **{p.get('nickname', '匿名')}** さん（{p.get('area', '地域')}）")
-                st.write(p["body"])
+    if not posts:
+        st.write("該当する相談はまだありません。")
 
-                c1, c2 = st.columns([2, 1])
-                with c1:
-                    if st.button(f"❤️ わかる・応援 ({p.get('empathy', 0)})", key=f"emp_{p['id']}"):
-                        new_count = (p.get("empathy") or 0) + 1
-                        supabase.table("posts").update({"empathy": new_count}).eq("id", p["id"]).execute()
+    for p in posts:
+        with st.container(border=True):
+            st.markdown(f"`{p.get('tag', '相談')}` **{p.get('nickname', '匿名')}** さん（{p.get('area', '地域')}）")
+            st.write(p["body"])
+
+            c1, c2 = st.columns([2, 1])
+            with c1:
+                if st.button(f"❤️ わかる・応援 ({p.get('empathy', 0)})", key=f"emp_{p['id']}"):
+                    new_count = (p.get("empathy") or 0) + 1
+                    supabase.table("posts").update({"empathy": new_count}).eq("id", p["id"]).execute()
+                    st.rerun()
+            with c2:
+                if st.button("🚩 通報", key=f"rep_{p['id']}"):
+                    supabase.table("posts").update({"is_hidden": True}, returning="minimal").eq("id", p["id"]).execute()
+                    st.toast("投稿を非表示にし、管理者に報告しました。")
+                    st.rerun()
+
+            replies = (
+                supabase.table("replies")
+                .select("*")
+                .eq("post_id", p["id"])
+                .order("id", desc=False)
+                .execute()
+                .data
+            )
+            if replies:
+                for r in replies:
+                    st.info(f"↳ **{r.get('nickname', '匿名')}**：{r['body']}")
+
+            with st.expander("💬 返信を書く"):
+                if not current_user:
+                    st.warning("返信を書くにはログインが必要です。")
+                    if st.button("👤 ログイン画面を開く", key=f"login_for_reply_{p['id']}"):
+                        st.session_state.active_view = "mypage"
                         st.rerun()
-                with c2:
-                    if st.button("🚩 通報", key=f"rep_{p['id']}"):
-                        supabase.table("posts").update({"is_hidden": True}, returning="minimal").eq("id", p["id"]).execute()
-                        st.toast("投稿を非表示にし、管理者に報告しました。")
+                else:
+                    default_r_name = (current_user.user_metadata or {}).get("nickname", "住民さん")
+                    with st.form(key=f"reply_form_{p['id']}", clear_on_submit=True):
+                        r_name = st.text_input("お名前", value=default_r_name)
+                        r_body = st.text_input("やさしい返信メッセージ")
+                        if st.form_submit_button("返信を送信"):
+                            if r_body.strip():
+                                supabase.table("replies").insert({
+                                    "post_id": p["id"],
+                                    "user_id": current_user.id,
+                                    "nickname": r_name.strip() or default_r_name,
+                                    "body": r_body.strip(),
+                                }).execute()
+                                st.rerun()
+
+# ==========================================
+# 画面E：投稿
+# ==========================================
+elif st.session_state.active_view == "post":
+    st.subheader("✍️ 投稿")
+
+    if not current_user:
+        st.warning("相談の投稿やイベントの登録を行うには、アカウント登録・ログインが必要です。")
+        if st.button("👤 新規登録・ログイン画面を開く", type="primary"):
+            st.session_state.active_view = "mypage"
+            st.rerun()
+    else:
+        meta = current_user.user_metadata or {}
+        default_nick = meta.get("nickname", "住民さん")
+        post_type = st.radio("投稿の種類を選んでください", ["💬 悩み・相談を投稿する", "📍 地図にイベントを登録する"], horizontal=True)
+
+        if post_type == "💬 悩み・相談を投稿する":
+            with st.form("new_post_form", clear_on_submit=True):
+                tag = st.selectbox("種類", ["教えてほしい", "ちょっと聞いて", "おすそわけ・募集", "地域のよいこと"])
+                area = st.selectbox("エリア", ["中央エリア", "北エリア", "南エリア", "東エリア", "西エリア"])
+                nickname = st.text_input("ニックネーム", value=default_nick)
+                body = st.text_area("内容", placeholder="例：駅前のスーパー、今日は何時まで開いていますか？")
+
+                if st.form_submit_button("投稿する", type="primary"):
+                    if body.strip():
+                        supabase.table("posts").insert({
+                            "user_id": current_user.id,
+                            "tag": tag,
+                            "area": area,
+                            "nickname": nickname.strip() or default_nick,
+                            "body": body.strip(),
+                            "empathy": 0,
+                            "is_hidden": False,
+                        }).execute()
+                        st.toast("投稿しました！「悩み・相談」で確認できます。")
                         st.rerun()
-
-                replies = (
-                    supabase.table("replies")
-                    .select("*")
-                    .eq("post_id", p["id"])
-                    .order("id", desc=False)
-                    .execute()
-                    .data
-                )
-                if replies:
-                    for r in replies:
-                        st.info(f"↳ **{r.get('nickname', '匿名')}**：{r['body']}")
-
-                with st.expander("💬 返信を書く"):
-                    if not current_user:
-                        st.warning("返信を書くには上部の「👤 ログイン」からログインしてください。")
                     else:
-                        default_r_name = (current_user.user_metadata or {}).get("nickname", "住民さん")
-                        with st.form(key=f"reply_form_{p['id']}", clear_on_submit=True):
-                            r_name = st.text_input("お名前", value=default_r_name)
-                            r_body = st.text_input("やさしい返信メッセージ")
-                            if st.form_submit_button("返信を送信"):
-                                if r_body.strip():
-                                    supabase.table("replies").insert({
-                                        "post_id": p["id"],
-                                        "user_id": current_user.id,
-                                        "nickname": r_name.strip() or default_r_name,
-                                        "body": r_body.strip(),
-                                    }).execute()
-                                    st.rerun()
+                        st.warning("内容を入力してください。")
 
-    # タブ3：投稿する
-    with tab_post:
-        if not current_user:
-            st.warning("相談の投稿やイベントの登録を行うには、アカウント登録・ログインが必要です。")
-            if st.button("👤 新規登録・ログイン画面を開く", type="primary"):
-                st.session_state.active_view = "mypage"
-                st.rerun()
         else:
-            meta = current_user.user_metadata or {}
-            default_nick = meta.get("nickname", "住民さん")
-            post_type = st.radio("投稿の種類を選んでください", ["💬 悩み・相談を投稿する", "📍 地図にイベントを登録する"], horizontal=True)
+            if "post_lat" not in st.session_state:
+                st.session_state.post_lat = float(meta.get("station_lat") or DEFAULT_LAT)
+                st.session_state.post_lon = float(meta.get("station_lon") or DEFAULT_LON)
+                st.session_state.post_place_label = ""
 
-            if post_type == "💬 悩み・相談を投稿する":
-                with st.form("new_post_form", clear_on_submit=True):
-                    tag = st.selectbox("種類", ["教えてほしい", "ちょっと聞いて", "おすそわけ・募集", "地域のよいこと"])
-                    area = st.selectbox("エリア", ["中央エリア", "北エリア", "南エリア", "東エリア", "西エリア"])
-                    nickname = st.text_input("ニックネーム", value=default_nick)
-                    body = st.text_area("内容", placeholder="例：駅前のスーパー、今日は何時まで開いていますか？")
-
-                    if st.form_submit_button("投稿する", type="primary"):
-                        if body.strip():
-                            supabase.table("posts").insert({
-                                "user_id": current_user.id,
-                                "tag": tag,
-                                "area": area,
-                                "nickname": nickname.strip() or default_nick,
-                                "body": body.strip(),
-                                "empathy": 0,
-                                "is_hidden": False,
-                            }).execute()
-                            st.toast("投稿しました！「悩み・相談」タブで確認できます。")
-                            st.rerun()
-                        else:
-                            st.warning("内容を入力してください。")
-
-            else:
-                if "post_lat" not in st.session_state:
-                    st.session_state.post_lat = float(meta.get("station_lat") or DEFAULT_LAT)
-                    st.session_state.post_lon = float(meta.get("station_lon") or DEFAULT_LON)
-                    st.session_state.post_place_label = ""
-
-                st.markdown("#### 📍 開催場所を選ぶ")
-                col_s1, col_s2 = st.columns([3, 1], vertical_alignment="bottom")
-                with col_s1:
-                    search_q = st.text_input("建物名・駅名・住所で検索", placeholder="例：世田谷区役所、三軒茶屋駅")
-                with col_s2:
-                    if st.button("🔍 検索", use_container_width=True):
-                        geo = geocode_place(search_q)
-                        if geo:
-                            st.session_state.post_lat = geo[0]
-                            st.session_state.post_lon = geo[1]
-                            st.session_state.post_place_label = geo[2]
-                            st.rerun()
-                        else:
-                            st.warning("場所が見つかりませんでした。下の地図をタップして指定してください。")
-
-                if st.session_state.post_place_label:
-                    st.caption(f"検索結果：{st.session_state.post_place_label}")
-
-                st.caption("※下の地図をタップして赤いピンの位置を微調整することもできます。")
-                post_m = folium.Map(
-                    location=[st.session_state.post_lat, st.session_state.post_lon],
-                    zoom_start=15,
-                )
-                folium.Marker(
-                    location=[st.session_state.post_lat, st.session_state.post_lon],
-                    tooltip="イベント開催場所",
-                    icon=folium.Icon(color="red", icon="pushpin"),
-                ).add_to(post_m)
-
-                post_map_data = st_folium(
-                    post_m,
-                    height=300,
-                    use_container_width=True,
-                    returned_objects=["last_clicked"],
-                    key="post_map",
-                )
-
-                if post_map_data and post_map_data.get("last_clicked"):
-                    clicked_lat = round(post_map_data["last_clicked"]["lat"], 6)
-                    clicked_lon = round(post_map_data["last_clicked"]["lng"], 6)
-                    if clicked_lat != st.session_state.post_lat or clicked_lon != st.session_state.post_lon:
-                        st.session_state.post_lat = clicked_lat
-                        st.session_state.post_lon = clicked_lon
-                        st.session_state.post_place_label = ""
+            st.markdown("#### 📍 開催場所を選ぶ")
+            col_s1, col_s2 = st.columns([3, 1], vertical_alignment="bottom")
+            with col_s1:
+                search_q = st.text_input("建物名・駅名・住所で検索", placeholder="例：世田谷区役所、三軒茶屋駅")
+            with col_s2:
+                if st.button("🔍 検索", use_container_width=True):
+                    geo = geocode_place(search_q)
+                    if geo:
+                        st.session_state.post_lat = geo[0]
+                        st.session_state.post_lon = geo[1]
+                        st.session_state.post_place_label = geo[2]
                         st.rerun()
+                    else:
+                        st.warning("場所が見つかりませんでした。下の地図をタップして指定してください。")
 
-                with st.form("new_event_form", clear_on_submit=True):
-                    ev_title = st.text_input("イベント名", placeholder="例：公園でおはなし会")
-                    ev_cat = st.selectbox("カテゴリ", ["お買い物・食", "学び・相談", "子育て・交流", "防災・安全"])
-                    ev_place_type = st.selectbox("居場所カードの種類（処方箋でマッチングされます）", PLACE_CARDS)
-                    ev_date = st.text_input("開催日時", placeholder="例：今週土曜 10:00〜11:30")
-                    ev_fee = st.text_input("参加費", placeholder="例：無料 / 大人500円・子ども無料")
-                    ev_apply = st.text_input(
-                        "参加申し込み方法（Googleフォーム等のURLも書けます）",
-                        placeholder="例：当日直接お越しください / https://forms.gle/...",
-                    )
-                    ev_img_url = st.text_input("イベント写真のURL（任意）", placeholder="https://...")
-                    col_lat, col_lon = st.columns(2)
-                    with col_lat:
-                        ev_lat = st.number_input("緯度", value=float(st.session_state.post_lat), format="%.6f")
-                    with col_lon:
-                        ev_lon = st.number_input("経度", value=float(st.session_state.post_lon), format="%.6f")
-                    ev_desc = st.text_area("詳細・持ち物など", placeholder="例：参加無料、申し込み不要です。")
+            if st.session_state.post_place_label:
+                st.caption(f"検索結果：{st.session_state.post_place_label}")
 
-                    st.divider()
-                    st.markdown("#### 🎯 こんな人におすすめ！（任意・処方箋のマッチングに使われます）")
-                    ev_rec_feelings = st.pills("気持ち", POST_FEELING_CARDS, selection_mode="multi")
-                    ev_rec_troubles = st.pills("困りごと", POST_TROUBLE_CARDS, selection_mode="multi")
-                    ev_rec_actions = st.pills("行動", POST_ACTION_CARDS, selection_mode="multi")
-                    ev_rec_connections = st.pills("つながり", POST_CONNECTION_CARDS, selection_mode="multi")
+            st.caption("※下の地図をタップして赤いピンの位置を微調整することもできます。")
+            post_m = folium.Map(
+                location=[st.session_state.post_lat, st.session_state.post_lon],
+                zoom_start=15,
+            )
+            folium.Marker(
+                location=[st.session_state.post_lat, st.session_state.post_lon],
+                tooltip="イベント開催場所",
+                icon=folium.Icon(color="red", icon="pushpin"),
+            ).add_to(post_m)
 
-                    if st.form_submit_button("地図に登録する", type="primary"):
-                        if ev_title.strip():
-                            target_tags = (
-                                (ev_rec_feelings or [])
-                                + (ev_rec_troubles or [])
-                                + (ev_rec_actions or [])
-                                + (ev_rec_connections or [])
-                            )
-                            supabase.table("events").insert({
-                                "user_id": current_user.id,
-                                "title": ev_title.strip(),
-                                "category": ev_cat,
-                                "place_type": ev_place_type,
-                                "date": ev_date.strip(),
-                                "fee": ev_fee.strip(),
-                                "apply_method": ev_apply.strip(),
-                                "image_url": ev_img_url.strip() or None,
-                                "lat": ev_lat,
-                                "lon": ev_lon,
-                                "desc": ev_desc.strip(),
-                                "target_tags": target_tags,
-                            }).execute()
-                            st.toast("地図にイベントを登録しました！")
-                            st.rerun()
-                        else:
-                            st.warning("イベント名を入力してください。")
+            post_map_data = st_folium(
+                post_m,
+                height=300,
+                use_container_width=True,
+                returned_objects=["last_clicked"],
+                key="post_map",
+            )
+
+            if post_map_data and post_map_data.get("last_clicked"):
+                clicked_lat = round(post_map_data["last_clicked"]["lat"], 6)
+                clicked_lon = round(post_map_data["last_clicked"]["lng"], 6)
+                if clicked_lat != st.session_state.post_lat or clicked_lon != st.session_state.post_lon:
+                    st.session_state.post_lat = clicked_lat
+                    st.session_state.post_lon = clicked_lon
+                    st.session_state.post_place_label = ""
+                    st.rerun()
+
+            with st.form("new_event_form", clear_on_submit=True):
+                ev_title = st.text_input("イベント名", placeholder="例：公園でおはなし会")
+                ev_cat = st.selectbox("カテゴリ", ["お買い物・食", "学び・相談", "子育て・交流", "防災・安全"])
+                ev_place_type = st.selectbox("居場所カードの種類（処方箋でマッチングされます）", PLACE_CARDS)
+                ev_date = st.text_input("開催日時", placeholder="例：今週土曜 10:00〜11:30")
+                ev_fee = st.text_input("参加費", placeholder="例：無料 / 大人500円・子ども無料")
+                ev_apply = st.text_input(
+                    "参加申し込み方法（Googleフォーム等のURLも書けます）",
+                    placeholder="例：当日直接お越しください / https://forms.gle/...",
+                )
+                ev_img_url = st.text_input("イベント写真のURL（任意）", placeholder="https://...")
+                col_lat, col_lon = st.columns(2)
+                with col_lat:
+                    ev_lat = st.number_input("緯度", value=float(st.session_state.post_lat), format="%.6f")
+                with col_lon:
+                    ev_lon = st.number_input("経度", value=float(st.session_state.post_lon), format="%.6f")
+                ev_desc = st.text_area("詳細・持ち物など", placeholder="例：参加無料、申し込み不要です。")
+
+                st.divider()
+                st.markdown("#### 🎯 こんな人におすすめ！（任意・処方箋のマッチングに使われます）")
+                ev_rec_feelings = st.pills("気持ち", POST_FEELING_CARDS, selection_mode="multi")
+                ev_rec_troubles = st.pills("困りごと", POST_TROUBLE_CARDS, selection_mode="multi")
+                ev_rec_actions = st.pills("行動", POST_ACTION_CARDS, selection_mode="multi")
+                ev_rec_connections = st.pills("つながり", POST_CONNECTION_CARDS, selection_mode="multi")
+
+                if st.form_submit_button("地図に登録する", type="primary"):
+                    if ev_title.strip():
+                        target_tags = (
+                            (ev_rec_feelings or [])
+                            + (ev_rec_troubles or [])
+                            + (ev_rec_actions or [])
+                            + (ev_rec_connections or [])
+                        )
+                        supabase.table("events").insert({
+                            "user_id": current_user.id,
+                            "title": ev_title.strip(),
+                            "category": ev_cat,
+                            "place_type": ev_place_type,
+                            "date": ev_date.strip(),
+                            "fee": ev_fee.strip(),
+                            "apply_method": ev_apply.strip(),
+                            "image_url": ev_img_url.strip() or None,
+                            "lat": ev_lat,
+                            "lon": ev_lon,
+                            "desc": ev_desc.strip(),
+                            "target_tags": target_tags,
+                        }).execute()
+                        st.toast("地図にイベントを登録しました！")
+                        st.rerun()
+                    else:
+                        st.warning("イベント名を入力してください。")
